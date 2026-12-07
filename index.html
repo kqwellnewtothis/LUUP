@@ -94,14 +94,12 @@
 
     #bdShelf {
       background:
-        radial-gradient(62% 46% at 50% 44%, var(--album-glow) 0%, transparent 68%),
-        radial-gradient(120% 70% at 50% 0%, rgba(255, 250, 240, 0.045) 0%, transparent 56%),
-        linear-gradient(180deg, #0d0d11 0%, #09090b 52%, #050507 100%);
+        linear-gradient(180deg, #101013 0%, #09090b 58%, #050507 100%);
     }
     #bdShelf::before {
       content: "";
       position: absolute; left: 0; right: 0; top: 61%; height: 1px;
-      background: linear-gradient(90deg, transparent 4%, rgba(255, 255, 255, 0.055) 50%, transparent 96%);
+      background: linear-gradient(90deg, transparent 6%, rgba(255, 255, 255, 0.045) 50%, transparent 94%);
     }
 
     #bdDetail { overflow: hidden; }
@@ -322,18 +320,42 @@
     }
     .dt-preview-slot.tilting { cursor: grabbing; }
 
-    .dt-inspect-bar {
-      display: inline-flex; align-items: center; gap: 9px; margin-top: 10px;
-      padding: 6px 13px 6px 10px; border-radius: 999px;
-      background: rgba(16, 16, 20, 0.78); border: 1px solid rgba(255, 255, 255, 0.12);
-      backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
-      cursor: pointer; max-width: 92vw;
-      transition: background 0.2s, border-color 0.2s, transform 0.12s;
+    .dt-hero-controls {
+      display: flex; flex-direction: column; align-items: center; gap: 9px;
+      margin-top: 12px; max-width: 94vw;
     }
-    .dt-inspect-bar:hover { background: rgba(26, 26, 32, 0.90); border-color: rgba(216, 164, 94, 0.45); }
-    .dt-inspect-bar:active { transform: scale(0.97); }
-    .dt-inspect-label { font-size: 11.5px; font-weight: 500; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .dt-inspect-cycle { font-size: 10.5px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--brass); padding-left: 9px; border-left: 1px solid var(--line); flex-shrink: 0; }
+    .dt-view-seg {
+      display: inline-flex; align-items: center; gap: 2px;
+      padding: 3px; border-radius: 999px;
+      background: rgba(16, 16, 20, 0.80);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
+    }
+    .dt-view-seg button {
+      height: 29px; padding: 0 14px; border-radius: 999px; border: 0;
+      background: transparent; color: var(--ink-2);
+      font-size: 11.5px; font-weight: 500; letter-spacing: 0.04em;
+      cursor: pointer; transition: background 0.18s, color 0.18s;
+    }
+    .dt-view-seg button:hover { color: var(--ink); }
+    .dt-view-seg button.active {
+      background: var(--ink); color: #09090b; font-weight: 600;
+    }
+    .dt-edition-badge {
+      display: inline-flex; align-items: center; gap: 8px;
+      padding: 4px 11px; border-radius: 999px;
+      background: rgba(16, 16, 20, 0.62);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      max-width: 90vw;
+    }
+    .dt-inspect-label {
+      font-size: 11px; font-weight: 500; letter-spacing: 0.08em; text-transform: uppercase;
+      color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .dt-orbit-hint {
+      font-size: 10px; font-weight: 500; letter-spacing: 0.08em; text-transform: uppercase;
+      color: var(--ink-3);
+    }
 
     .dt-sheet {
       position: relative; width: 100%;
@@ -540,12 +562,19 @@
 
       <div class="dt-scroll" id="dtScroll">
         <div class="dt-hero-spacer">
-          <div class="dt-preview-slot" id="dtPreviewSlot" title="Drag to tilt & inspect the vinyl"></div>
-          <button class="dt-inspect-bar" id="dtPressingBar" onclick="cyclePressingCurrent()" title="Switch vinyl pressing">
-            <span class="shelf-swatch" id="dtSwatch"></span>
-            <span class="dt-inspect-label" id="dtPressingLabel">ORIGINAL PRESSING</span>
-            <span class="dt-inspect-cycle">SWAP VINYL</span>
-          </button>
+          <div class="dt-preview-slot" id="dtPreviewSlot" title="Drag horizontally to rotate 360°"></div>
+          <div class="dt-hero-controls">
+            <div class="dt-view-seg" role="tablist" aria-label="Inspect record">
+              <button id="dtModeFront" class="active" onclick="setInspectMode('front')" role="tab">Front</button>
+              <button id="dtModeBack" onclick="setInspectMode('back')" role="tab">Back · 360°</button>
+              <button id="dtModeInside" onclick="setInspectMode('inside')" role="tab">Inside Jacket</button>
+            </div>
+            <div class="dt-edition-badge" id="dtEditionBadge">
+              <span class="shelf-swatch" id="dtSwatch"></span>
+              <span class="dt-inspect-label" id="dtPressingLabel">ORIGINAL PRESSING</span>
+            </div>
+            <div class="dt-orbit-hint">DRAG RECORD TO ROTATE 360°</div>
+          </div>
         </div>
 
         <div class="dt-sheet">
@@ -567,8 +596,9 @@
               </button>
             </div>
 
-            <div class="dt-sec">
-              <h3>Vinyl Edition</h3>
+            <!-- Only shown when no official real-world pressing or archival disc scan is available -->
+            <div class="dt-sec hidden" id="dtCustomSec">
+              <h3>Custom Pressing (No Archival Disc Scan Found)</h3>
               <div class="pressing-strip" id="dtPressingStrip"></div>
             </div>
 
@@ -799,6 +829,16 @@
      real MusicBrainz label/catalog metadata for ANY album searched!
      ========================================================================== */
   const REAL_PRESSINGS = [
+    // Taylor Swift — The Life of a Showgirl (Sweat & Vanilla Perfume Orange Glitter Edition — Swee Lee!)
+    {
+      match: /taylor\s*swift.*(life\s*of\s*a\s*showgirl|fate\s*of\s*ophelia|opalite|elizabeth\s*taylor)/i,
+      name: 'Sweat & Vanilla Perfume Orange Glitter', short: 'Orange Glitter',
+      style: 'glitter', translucency: 0.56,
+      primary: '#e86822', secondary: '#f6a84a', accent: '#7c2b0a',
+      labelTheme: 'showgirl', labelNote: 'THE LIFE OF A SHOWGIRL · SIDE A',
+      catno: '0602478225260', recordLabel: 'REPUBLIC / UNIVERSAL',
+      spineBg: '#397b6d', spineInk: '#f4a24e', spineAccent: '#f4a24e',
+    },
     // Bon Jovi — Slippery When Wet (OFFICIAL WATER-FILLED LIQUID VINYL + Mercury red-flame label!)
     {
       match: /bon\s*jovi|slippery\s*when\s*wet|livin.?\s*on\s*a\s*prayer/i,
@@ -993,81 +1033,57 @@
   function resolveVinylSpec(track) {
     const pal = getTrackPalette(track);
     const real = findRealPressing(track);
-    const override = track ? state.pressings[track.uid] : null;
     const hasRealScan = Boolean(track && track.mbMediumUrl);
 
-    if (!override || override === 'original') {
-      if (real) {
-        return {
-          modeId: 'original',
-          style: real.style,
-          label: real.name,
-          short: real.short,
-          translucency: real.translucency,
-          thickMul: real.thickMul || 1.0,
-          primary: real.primary,
-          secondary: real.secondary,
-          accent: real.accent,
-          labelTheme: real.labelTheme || 'album',
-          labelNote: real.labelNote || '33⅓ RPM · STEREO',
-          useRealScan: false,
-          catno: track?.mbCatno || real.catno || '',
-          recordLabel: track?.mbLabel || real.recordLabel || '',
-        };
-      }
-      if (hasRealScan) {
-        return {
-          modeId: 'original',
-          style: 'realscan',
-          label: track.mbLabel ? `${track.mbLabel} Original Pressing` : 'Original Vinyl Pressing',
-          short: 'Real Pressing',
-          translucency: 0.08,
-          thickMul: 1.0,
-          primary: pal.primary,
-          secondary: pal.secondary,
-          accent: pal.accent,
-          labelTheme: 'album',
-          labelNote: `${track.mbLabel || '33⅓ RPM'} · ${track.mbCatno || 'STEREO'}`,
-          useRealScan: true,
-          catno: track.mbCatno || '',
-          recordLabel: track.mbLabel || '',
-        };
-      }
-      // Standard real-life original LP pressing = authentic 180g Classic Black!
+    // 1. Verified real-life physical pressing (locked — authentic physical ownership, no artificial swap!)
+    if (real) {
       return {
-        modeId: 'original',
-        style: 'black',
-        label: track?.mbLabel ? `${track.mbLabel} · 180g Black` : '180g Original Black LP',
-        short: 'Original Black',
-        translucency: 0.0,
-        thickMul: 1.0,
-        primary: '#0c0c0f',
-        secondary: pal.primary,
-        accent: '#070709',
-        labelTheme: 'album',
-        labelNote: `${track?.mbLabel || 'STEREO'} · ${track?.mbCatno || '33⅓ RPM'}`,
-        useRealScan: false,
-        catno: track?.mbCatno || '',
-        recordLabel: track?.mbLabel || '',
+        modeId: 'original', style: real.style, label: real.name, short: real.short,
+        translucency: real.translucency, thickMul: real.thickMul || 1.0,
+        primary: real.primary, secondary: real.secondary, accent: real.accent,
+        labelTheme: real.labelTheme || 'album', labelNote: real.labelNote || '33⅓ RPM · STEREO',
+        useRealScan: false, canCustomize: false,
+        catno: track?.mbCatno || real.catno || '', recordLabel: track?.mbLabel || real.recordLabel || '',
+      };
+    }
+
+    // 2. Verified real physical vinyl disc scan from Cover Art Archive / MusicBrainz (locked!)
+    if (hasRealScan) {
+      return {
+        modeId: 'original', style: 'realscan',
+        label: track.mbLabel ? `${track.mbLabel} Original Pressing` : 'Original Physical Pressing',
+        short: 'Original Scan', translucency: 0.08, thickMul: 1.0,
+        primary: pal.primary, secondary: pal.secondary, accent: pal.accent,
+        labelTheme: 'album', labelNote: `${track.mbLabel || '33⅓ RPM'} · ${track.mbCatno || 'STEREO'}`,
+        useRealScan: true, canCustomize: false,
+        catno: track.mbCatno || '', recordLabel: track.mbLabel || '',
+      };
+    }
+
+    // 3. Unfound in real-world archives: default to Original 180g Black AND grant freedom to choose once lookup completes
+    const canCustomize = Boolean(track && track.mbChecked);
+    const override = (track && canCustomize) ? state.pressings[track.uid] : null;
+    if (!override || override === 'original') {
+      return {
+        modeId: 'original', style: 'black',
+        label: track?.mbLabel ? `${track.mbLabel} · 180g Original Black` : '180g Original Black LP',
+        short: 'Original Black', translucency: 0.0, thickMul: 1.0,
+        primary: '#0c0c0f', secondary: pal.primary, accent: '#070709',
+        labelTheme: 'album', labelNote: `${track?.mbLabel || 'STEREO'} · ${track?.mbCatno || '33⅓ RPM'}`,
+        useRealScan: false, canCustomize,
+        catno: track?.mbCatno || '', recordLabel: track?.mbLabel || '',
       };
     }
 
     const cm = CUSTOM_MODES.find(m => m.id === override) || CUSTOM_MODES[1];
     return {
-      modeId: cm.id,
-      style: cm.id,
-      label: cm.label,
-      short: cm.short,
-      translucency: cm.translucency,
-      thickMul: cm.id === 'water' ? 1.85 : 1.0,
-      primary: cm.id === 'water' ? '#c9d8dc' : (real ? real.primary : pal.primary),
-      secondary: cm.id === 'water' ? '#8aa4b0' : (real ? real.secondary : pal.secondary),
-      accent: real ? real.accent : pal.accent,
-      labelTheme: real?.labelTheme || 'album',
-      labelNote: real?.labelNote || '33⅓ RPM · STEREO',
-      useRealScan: false,
-      catno: track?.mbCatno || real?.catno || '',
-      recordLabel: track?.mbLabel || real?.recordLabel || '',
+      modeId: cm.id, style: cm.id, label: cm.label, short: cm.short,
+      translucency: cm.translucency, thickMul: cm.id === 'water' ? 1.85 : 1.0,
+      primary: cm.id === 'water' ? '#c9d8dc' : pal.primary,
+      secondary: cm.id === 'water' ? '#8aa4b0' : pal.secondary,
+      accent: pal.accent, labelTheme: 'album', labelNote: '33⅓ RPM · STEREO',
+      useRealScan: false, canCustomize: true,
+      catno: track?.mbCatno || '', recordLabel: track?.mbLabel || '',
     };
   }
 
@@ -1149,6 +1165,7 @@
   function swatchStyleFor(spec) {
     if (!spec) return '#18181c';
     if (spec.style === 'water') return 'radial-gradient(circle at 38% 32%, #ffffff, #c8dfe6 46%, #7d9aa6 85%)';
+    if (spec.style === 'glitter') return 'radial-gradient(circle at 32% 28%, #ffe19c, #f07624 46%, #b43f0e 86%)';
     if (spec.style === 'black') return 'radial-gradient(circle at 35% 35%, #3c3c44, #0a0a0d 72%)';
     if (spec.style === 'prism') return 'conic-gradient(from 30deg, #0c0c10 0deg 260deg, #e53935, #fb8c00, #fdd835, #43a047, #1e88e5, #8e24aa, #0c0c10 360deg)';
     if (spec.style === 'split') return `linear-gradient(90deg, ${spec.primary} 50%, ${spec.secondary} 50%)`;
@@ -1182,17 +1199,30 @@
 
   function applyMbInfo(track, info) {
     track.mbChecked = true;
-    if (!info) return;
-    if (info.catno) track.mbCatno = info.catno;
-    if (info.label) track.mbLabel = info.label;
-    if (info.mediumUrl) track.mbMediumUrl = info.mediumUrl;
-    if (info.backUrl) track.mbBackUrl = info.backUrl;
-    if (info.spineUrl) track.mbSpineUrl = info.spineUrl;
+    if (info) {
+      if (info.catno) track.mbCatno = info.catno;
+      if (info.label) track.mbLabel = info.label;
+      if (info.mediumUrl) track.mbMediumUrl = info.mediumUrl;
+      if (info.backUrl) track.mbBackUrl = info.backUrl;
+      if (info.spineUrl) track.mbSpineUrl = info.spineUrl;
+      if (info.insertUrl) track.mbInsertUrl = info.insertUrl;
+    }
     saveLibrary();
+    invalidateTrackSleeveCache(track.uid);
 
-    // Invalidate cached sleeve texture for this track so real spine/catno/back upgrades immediately!
+    const active = activeTrackForVisual();
+    if (active && active.uid === track.uid) {
+      applyVinylTextures(track, true);
+      applyInsertTextures(track, true);
+      updateShelfMeta();
+      if (state.view === 'detail') { paintDetailMeta(); paintDetailPressingUI(); }
+      if (state.view === 'player') paintPlayer();
+    }
+  }
+
+  function invalidateTrackSleeveCache(uid) {
     for (const [k, pack] of GL.sleeveTexCache.entries()) {
-      if (k.startsWith(track.uid + '|')) {
+      if (k.startsWith(uid + '|')) {
         if (pack.front) pack.front.dispose();
         if (pack.back) pack.back.dispose();
         if (pack.spine) pack.spine.dispose();
@@ -1200,15 +1230,7 @@
         GL.sleeveTexCache.delete(k);
       }
     }
-    GL.sleeves.forEach(s => { if (s.boundKey && s.boundKey.startsWith(track.uid + '|')) s.boundKey = null; });
-
-    const active = activeTrackForVisual();
-    if (active && active.uid === track.uid) {
-      applyVinylTextures(track, true);
-      updateShelfMeta();
-      if (state.view === 'detail') { paintDetailMeta(); paintDetailPressingUI(); }
-      if (state.view === 'player') paintPlayer();
-    }
+    GL.sleeves.forEach(s => { if (s.boundKey && s.boundKey.startsWith(uid + '|')) s.boundKey = null; });
   }
 
   async function drainMbQueue() {
@@ -1217,7 +1239,6 @@
     while (mbQueue.length) {
       const { track, key } = mbQueue.shift();
       if (state.mbCache[key]) { applyMbInfo(track, state.mbCache[key]); continue; }
-      // Respect MusicBrainz 1 req/sec rate limit cleanly
       const wait = Math.max(0, 1150 - (Date.now() - mbLastCall));
       if (wait > 0) await new Promise(r => setTimeout(r, wait));
       mbLastCall = Date.now();
@@ -1232,28 +1253,27 @@
   async function fetchMusicBrainzVinyl(track) {
     const { cleanArtist } = cleanForMeta(track.title, track.artist);
     const album = displayAlbumName(track.album || track.title);
-    if (!cleanArtist || !album) return { catno: '', label: '', mediumUrl: '', backUrl: '', spineUrl: '' };
+    const empty = { catno: '', label: '', mediumUrl: '', backUrl: '', spineUrl: '', insertUrl: '' };
+    if (!cleanArtist || !album) return empty;
     const q = `release:"${album.replace(/"/g, '')}" AND artist:"${cleanArtist.replace(/"/g, '')}" AND format:Vinyl`;
     try {
-      const ctrl = new AbortController(); const t = setTimeout(() => ctrl.abort(), 5000);
-      const res = await fetch(`https://musicbrainz.org/ws/2/release?query=${encodeURIComponent(q)}&fmt=json&limit=5`, { signal: ctrl.signal });
+      const ctrl = new AbortController(); const t = setTimeout(() => ctrl.abort(), 5200);
+      const res = await fetch(`https://musicbrainz.org/ws/2/release?query=${encodeURIComponent(q)}&fmt=json&limit=8`, { signal: ctrl.signal });
       clearTimeout(t);
-      if (!res.ok) return { catno: '', label: '', mediumUrl: '', backUrl: '', spineUrl: '' };
+      if (!res.ok) return empty;
       const data = await res.json();
       const releases = (data && data.releases) || [];
-      if (!releases.length) return { catno: '', label: '', mediumUrl: '', backUrl: '', spineUrl: '' };
+      if (!releases.length) return empty;
 
-      // Pick first release with label/catno info
-      let best = releases.find(r => r['label-info'] && r['label-info'][0] && r['label-info'][0]['catalog-number']) || releases[0];
+      const best = releases.find(r => r['label-info'] && r['label-info'][0] && r['label-info'][0]['catalog-number']) || releases[0];
       const li = (best['label-info'] && best['label-info'][0]) || {};
       const catno = li['catalog-number'] || '';
       const label = (li.label && li.label.name) || '';
 
-      // Query Cover Art Archive for up to 2 vinyl release MBIDs to find real Medium / Spine / Back scans!
-      let mediumUrl = '', backUrl = '', spineUrl = '';
-      for (const rel of releases.slice(0, 2)) {
+      let mediumUrl = '', backUrl = '', spineUrl = '', insertUrl = '';
+      for (const rel of releases.slice(0, 4)) {
         try {
-          const cCtrl = new AbortController(); const ct = setTimeout(() => cCtrl.abort(), 4500);
+          const cCtrl = new AbortController(); const ct = setTimeout(() => cCtrl.abort(), 4200);
           const cres = await fetch(`https://coverartarchive.org/release/${encodeURIComponent(rel.id)}`, { signal: cCtrl.signal });
           clearTimeout(ct);
           if (!cres.ok) continue;
@@ -1263,13 +1283,49 @@
           if (!mediumUrl) { const m = imgs.find(im => Array.isArray(im.types) && im.types.includes('Medium')); if (m) mediumUrl = pickUrl(m); }
           if (!backUrl)   { const b = imgs.find(im => im.back || (Array.isArray(im.types) && im.types.includes('Back'))); if (b) backUrl = pickUrl(b); }
           if (!spineUrl)  { const s = imgs.find(im => Array.isArray(im.types) && im.types.includes('Spine')); if (s) spineUrl = pickUrl(s); }
-          if (mediumUrl && backUrl) break;
+          if (!insertUrl) { const ins = imgs.find(im => Array.isArray(im.types) && im.types.some(ty => /booklet|liner|tray|obi|sticker|other/i.test(ty))); if (ins) insertUrl = pickUrl(ins); }
+          if (mediumUrl && backUrl && insertUrl) break;
         } catch (e) {}
       }
-      return { catno, label, mediumUrl, backUrl, spineUrl };
-    } catch (e) {
-      return { catno: '', label: '', mediumUrl: '', backUrl: '', spineUrl: '' };
+      return { catno, label, mediumUrl, backUrl, spineUrl, insertUrl };
+    } catch (e) { return empty; }
+  }
+
+  /* Fetches real album full tracklist from Apple iTunes Lookup API (for authentic Back Cover & Inner Sleeve Insert!) */
+  async function fetchAlbumTracklist(track) {
+    if (!track || (Array.isArray(track.tracklist) && track.tracklist.length)) return track?.tracklist || [];
+    let cid = track.collectionId;
+    if (!cid) {
+      const info = await fetchItunesMeta(track.title, track.artist);
+      if (info && info.collectionId) { track.collectionId = cid = info.collectionId; }
     }
+    if (!cid) return [];
+    const cacheKey = 'tl:' + cid;
+    if (state.coverCache[cacheKey]) {
+      track.tracklist = state.coverCache[cacheKey];
+      invalidateTrackSleeveCache(track.uid);
+      applyInsertTextures(track, true);
+      return track.tracklist;
+    }
+    try {
+      const ctrl = new AbortController(); const t = setTimeout(() => ctrl.abort(), 4500);
+      const res = await fetch(`https://itunes.apple.com/lookup?id=${encodeURIComponent(cid)}&entity=song`, { signal: ctrl.signal });
+      clearTimeout(t);
+      if (!res.ok) return [];
+      const data = await res.json();
+      const songs = ((data && data.results) || [])
+        .filter(r => r.wrapperType === 'track' && r.trackName)
+        .slice(0, 18)
+        .map(r => ({ num: r.trackNumber || 0, name: r.trackName, dur: r.trackTimeMillis ? formatTime(Math.round(r.trackTimeMillis / 1000)) : '' }));
+      if (songs.length) {
+        track.tracklist = songs;
+        state.coverCache[cacheKey] = songs;
+        saveCoverCache(); saveLibrary();
+        invalidateTrackSleeveCache(track.uid);
+        applyInsertTextures(track, true);
+      }
+      return songs;
+    } catch (e) { return []; }
   }
 
   /* ==========================================================================
@@ -1321,6 +1377,38 @@
       rg.addColorStop(0.95, '#96aab4');
       rg.addColorStop(1, '#7a909b');
       g.fillStyle = rg; g.fillRect(0, 0, S, S);
+    }
+    else if (spec.style === 'glitter') {
+      // Authentic Sweat & Vanilla Perfume Orange Glitter Translucent PVC base (live metallic sparkle runs in VINYL_FRAG!)
+      const base = spec.primary || '#e86822';
+      const hi = mixHex(base, '#ffcf88', 0.34);
+      const edge = mixHex(base, '#6e2006', 0.36);
+      const rg = g.createRadialGradient(cx, cy, R * 0.14, cx, cy, R);
+      rg.addColorStop(0, hi);
+      rg.addColorStop(0.52, base);
+      rg.addColorStop(0.88, mixHex(base, edge, 0.55));
+      rg.addColorStop(1, edge);
+      g.fillStyle = rg; g.fillRect(0, 0, S, S);
+      // Warm vanilla-gold translucent swirl depth inside the orange wax
+      for (let i = 0; i < 18; i++) {
+        const a = rand() * Math.PI * 2, r = R * (0.36 + rand() * 0.50);
+        g.save(); g.translate(cx + Math.cos(a) * r * 0.44, cy + Math.sin(a) * r * 0.44); g.rotate(a);
+        const lg = g.createRadialGradient(0, 0, 2, 0, 0, R * 0.36);
+        lg.addColorStop(0, 'rgba(255,224,160,0.16)'); lg.addColorStop(1, 'rgba(255,224,160,0)');
+        g.fillStyle = lg; g.beginPath(); g.ellipse(0, 0, R * 0.36, R * 0.16, 0, 0, Math.PI * 2); g.fill(); g.restore();
+      }
+      // Fine suspended champagne-gold & copper metallic glitter flecks embedded in the PVC
+      const flecks = ['#fff3c8', '#ffd268', '#ff9b38', '#ffffff', '#e85b18'];
+      for (let i = 0; i < 950; i++) {
+        const a = rand() * Math.PI * 2;
+        const rad = R * (0.33 + Math.sqrt(rand()) * 0.65);
+        const fx = cx + Math.cos(a) * rad, fy = cy + Math.sin(a) * rad;
+        const sz = 0.7 + rand() * 1.9;
+        g.fillStyle = flecks[Math.floor(rand() * flecks.length)];
+        g.globalAlpha = 0.25 + rand() * 0.65;
+        g.fillRect(fx, fy, sz, sz * (0.7 + rand() * 0.7));
+      }
+      g.globalAlpha = 1;
     }
     else if (spec.style === 'black') {
       const rg = g.createRadialGradient(cx, cy, R * 0.2, cx, cy, R);
@@ -1441,38 +1529,71 @@
     return tex;
   }
 
-  /* Authentic center paper labels (Mercury red-flame for Bon Jovi Slippery When Wet, Wildflower for Billie Eilish, etc.) */
-  function buildCenterLabelTexture(track, spec, coverImg) {
+  /* Authentic double-sided center paper labels (Side A & Side B — Mercury, Showgirl, Wildflower, Columbia, etc.) */
+  function buildCenterLabelTexture(track, spec, coverImg, side = 'A') {
     const S = 384;
     const c = document.createElement('canvas'); c.width = c.height = S;
     const g = c.getContext('2d');
     const cx = S / 2, cy = S / 2, R = S / 2;
-    const rand = seededRand(hashStr((track.uid || track.title) + '#lbl'));
+    const rand = seededRand(hashStr((track.uid || track.title) + '#lbl#' + side));
+    const isB = side === 'B';
 
     if (spec.labelTheme === 'mercury') {
-      // Authentic black Mercury Records center label with red-orange neon MERCURY logo (matches image_2.png!)
       const bg = g.createRadialGradient(cx, cy, 8, cx, cy, R);
       bg.addColorStop(0, '#1e1d20'); bg.addColorStop(0.75, '#131215'); bg.addColorStop(1, '#0b0a0d');
       g.fillStyle = bg; g.fillRect(0, 0, S, S);
       g.strokeStyle = 'rgba(235,232,226,0.22)'; g.lineWidth = 1.5;
       g.beginPath(); g.arc(cx, cy, R * 0.92, 0, Math.PI * 2); g.stroke();
-      // Classic Mercury emblem circle at top
       g.strokeStyle = 'rgba(240,236,228,0.85)'; g.lineWidth = 2;
       g.beginPath(); g.ellipse(cx, cy - R * 0.62, 20, 12, 0, 0, Math.PI * 2); g.stroke();
-      // Iconic red-orange flame MERCURY wordmark
       const mGrad = g.createLinearGradient(cx - 88, cy - R * 0.36, cx + 88, cy - R * 0.16);
       mGrad.addColorStop(0, '#ff8a24'); mGrad.addColorStop(0.5, '#e6331e'); mGrad.addColorStop(1, '#ff6818');
       g.fillStyle = mGrad;
       g.font = `800 32px ${FONT_CANVAS}`; g.textAlign = 'center';
       g.fillText('MERCURY', cx, cy - R * 0.24);
       g.fillStyle = '#f2eee6';
-      g.font = `700 13px ${FONT_CANVAS}`; g.fillText('BON JOVI', cx, cy + R * 0.22);
+      g.font = `700 13px ${FONT_CANVAS}`; g.fillText(`BON JOVI · SIDE ${side}`, cx, cy + R * 0.22);
       g.font = `500 11px ${FONT_CANVAS}`; g.fillText('SLIPPERY WHEN WET', cx, cy + R * 0.34);
       g.fillStyle = 'rgba(242,238,230,0.68)';
       g.font = `400 8.5px ${FONT_CANVAS}`;
-      g.fillText('1. LET IT ROCK   2. YOU GIVE LOVE A BAD NAME', cx, cy + R * 0.50);
-      g.fillText('3. LIVIN’ ON A PRAYER   4. SOCIAL DISEASE', cx, cy + R * 0.60);
-      g.fillText('5. WANTED DEAD OR ALIVE', cx, cy + R * 0.70);
+      if (!isB) {
+        g.fillText('1. LET IT ROCK   2. YOU GIVE LOVE A BAD NAME', cx, cy + R * 0.50);
+        g.fillText('3. LIVIN’ ON A PRAYER   4. SOCIAL DISEASE', cx, cy + R * 0.60);
+        g.fillText('5. WANTED DEAD OR ALIVE', cx, cy + R * 0.70);
+      } else {
+        g.fillText('1. RAISE YOUR HANDS   2. WITHOUT LOVE', cx, cy + R * 0.50);
+        g.fillText('3. I’D DIE FOR YOU   4. NEVER SAY GOODBYE', cx, cy + R * 0.60);
+        g.fillText('5. WILD IN THE STREETS', cx, cy + R * 0.70);
+      }
+    }
+    else if (spec.labelTheme === 'showgirl') {
+      // Taylor Swift — The Life of a Showgirl (Mint-Teal & Glitter-Gold Art Deco Republic Center Label)
+      const bg = g.createRadialGradient(cx, cy, 10, cx, cy, R);
+      bg.addColorStop(0, '#36a090'); bg.addColorStop(0.68, '#23756a'); bg.addColorStop(1, '#144741');
+      g.fillStyle = bg; g.fillRect(0, 0, S, S);
+      g.strokeStyle = 'rgba(255,212,138,0.72)'; g.lineWidth = 2.2;
+      g.beginPath(); g.arc(cx, cy, R * 0.90, 0, Math.PI * 2); g.stroke();
+      g.strokeStyle = 'rgba(255,212,138,0.34)'; g.lineWidth = 1;
+      g.beginPath(); g.arc(cx, cy, R * 0.84, 0, Math.PI * 2); g.stroke();
+      g.fillStyle = '#ffe5b4'; g.textAlign = 'center';
+      g.font = `700 14px ${FONT_CANVAS}`; g.fillText('TAYLOR SWIFT', cx, cy - R * 0.50);
+      g.fillStyle = '#f8a654';
+      g.font = `700 15.5px ${FONT_CANVAS}`; g.fillText('THE LIFE OF A SHOWGIRL', cx, cy - R * 0.34);
+      g.fillStyle = 'rgba(255,244,224,0.90)';
+      g.font = `600 11px ${FONT_CANVAS}`; g.fillText(`SIDE ${side} · 33⅓ RPM · STEREO`, cx, cy + R * 0.28);
+      g.fillStyle = 'rgba(255,232,196,0.72)';
+      g.font = `400 8.8px ${FONT_CANVAS}`;
+      if (!isB) {
+        g.fillText('1. THE FATE OF OPHELIA   2. ELIZABETH TAYLOR', cx, cy + R * 0.44);
+        g.fillText('3. OPALITE   4. FATHER FIGURE', cx, cy + R * 0.55);
+        g.fillText('5. ELDEST DAUGHTER   6. RUIN THE FRIENDSHIP', cx, cy + R * 0.66);
+      } else {
+        g.fillText('7. ACTUALLY ROMANTIC   8. WI$H LI$T', cx, cy + R * 0.44);
+        g.fillText('9. WOOD   10. CANCELLED!', cx, cy + R * 0.55);
+        g.fillText('11. HONEY   12. THE LIFE OF A SHOWGIRL', cx, cy + R * 0.66);
+      }
+      g.font = `500 8px ${FONT_CANVAS}`; g.fillStyle = 'rgba(255,224,174,0.58)';
+      g.fillText('REPUBLIC RECORDS · 0602478225260', cx, cy + R * 0.78);
     }
     else if (spec.labelTheme === 'wildflower') {
       const bg = g.createRadialGradient(cx, cy, 12, cx, cy, R);
@@ -1490,7 +1611,7 @@
       }
       g.globalAlpha = 1; g.fillStyle = 'rgba(244,234,205,0.92)'; g.textAlign = 'center';
       g.font = `600 13px ${FONT_CANVAS}`; g.fillText('BILLIE EILISH', cx, cy - R * 0.42);
-      g.font = `500 10px ${FONT_CANVAS}`; g.fillText('SIDE A · BIRDS OF A FEATHER', cx, cy + R * 0.44);
+      g.font = `500 10px ${FONT_CANVAS}`; g.fillText(`SIDE ${side} · ${isB ? 'HIT ME HARD AND SOFT' : 'BIRDS OF A FEATHER'}`, cx, cy + R * 0.44);
     }
     else if (spec.labelTheme === 'columbia') {
       const bg = g.createRadialGradient(cx, cy, 10, cx, cy, R);
@@ -1501,7 +1622,7 @@
       g.fillStyle = '#f2ede4'; g.textAlign = 'center';
       g.font = `700 15px ${FONT_CANVAS}`; g.fillText((track.artist || 'COLUMBIA').toUpperCase(), cx, cy - R * 0.42);
       g.font = `500 11px ${FONT_CANVAS}`; g.fillText(displayAlbumName(track.album || track.title).toUpperCase().slice(0, 26), cx, cy + R * 0.40);
-      g.font = `500 9.5px ${FONT_CANVAS}`; g.fillText(spec.labelNote || '33⅓ RPM · STEREO', cx, cy + R * 0.56);
+      g.font = `500 9.5px ${FONT_CANVAS}`; g.fillText(`SIDE ${side} · ${spec.labelNote || '33⅓ RPM · STEREO'}`, cx, cy + R * 0.56);
     }
     else if (spec.labelTheme === 'igor') {
       g.fillStyle = '#f1b6c8'; g.fillRect(0, 0, S, S);
@@ -1509,28 +1630,41 @@
       g.font = `700 24px ${FONT_CANVAS}`; g.fillText('IGOR', cx, cy - R * 0.36);
       g.font = `500 10px ${FONT_CANVAS}`;
       g.fillText('ALL SONGS WRITTEN & PRODUCED', cx, cy + R * 0.38);
-      g.fillText('BY TYLER OKONMA · SIDE A', cx, cy + R * 0.52);
+      g.fillText(`BY TYLER OKONMA · SIDE ${side}`, cx, cy + R * 0.52);
     }
     else if (spec.labelTheme === 'prism') {
       g.fillStyle = '#0e0e13'; g.fillRect(0, 0, S, S);
       g.strokeStyle = '#5eb8e8'; g.lineWidth = 5;
       g.beginPath(); g.moveTo(cx, cy - R * 0.56); g.lineTo(cx + R * 0.52, cy + R * 0.34); g.lineTo(cx - R * 0.52, cy + R * 0.34); g.closePath(); g.stroke();
       g.fillStyle = 'rgba(244,241,234,0.85)'; g.textAlign = 'center';
-      g.font = `600 10.5px ${FONT_CANVAS}`; g.fillText('PINK FLOYD · SIDE A', cx, cy + R * 0.62);
+      g.font = `600 10.5px ${FONT_CANVAS}`; g.fillText(`PINK FLOYD · SIDE ${side}`, cx, cy + R * 0.62);
+    }
+    else if (spec.labelTheme === 'vintage') {
+      const bg = g.createRadialGradient(cx, cy, 10, cx, cy, R);
+      bg.addColorStop(0, '#ebe0c8'); bg.addColorStop(0.75, '#d9c9a6'); bg.addColorStop(1, '#bfa982');
+      g.fillStyle = bg; g.fillRect(0, 0, S, S);
+      g.strokeStyle = 'rgba(30,24,18,0.45)'; g.lineWidth = 2;
+      g.beginPath(); g.arc(cx, cy, R * 0.88, 0, Math.PI * 2); g.stroke();
+      g.fillStyle = '#1f1a14'; g.textAlign = 'center';
+      g.font = `700 14px ${FONT_CANVAS}`; g.fillText((track.artist || '').toUpperCase().slice(0, 24), cx, cy - R * 0.44);
+      g.font = `600 11.5px ${FONT_CANVAS}`; g.fillText(displayAlbumName(track.album || track.title).toUpperCase().slice(0, 26), cx, cy + R * 0.38);
+      g.font = `500 9.5px ${FONT_CANVAS}`; g.fillText(`SIDE ${side} · ${spec.labelNote || '33⅓ RPM · STEREO'}`, cx, cy + R * 0.56);
     }
     else if (coverImg && coverImg.naturalWidth) {
       g.drawImage(coverImg, 0, 0, S, S);
       const vig = g.createRadialGradient(cx, cy, R * 0.28, cx, cy, R);
       vig.addColorStop(0, 'rgba(255,248,236,0.03)'); vig.addColorStop(0.75, 'rgba(0,0,0,0.16)'); vig.addColorStop(1, 'rgba(0,0,0,0.50)');
       g.fillStyle = vig; g.fillRect(0, 0, S, S);
-      g.fillStyle = 'rgba(10,10,12,0.56)';
-      g.beginPath(); g.arc(cx, cy, R * 0.90, Math.PI * 0.18, Math.PI * 0.82); g.closePath(); g.fill();
-      g.fillStyle = 'rgba(244,241,234,0.90)'; g.font = `500 10px ${FONT_CANVAS}`; g.textAlign = 'center';
-      g.fillText((spec.labelNote || '33⅓ RPM · STEREO').slice(0, 26), cx, cy + R * 0.72);
+      g.fillStyle = 'rgba(10,10,12,0.62)';
+      g.beginPath(); g.arc(cx, cy, R * 0.90, Math.PI * 0.16, Math.PI * 0.84); g.closePath(); g.fill();
+      g.fillStyle = 'rgba(244,241,234,0.92)'; g.font = `600 10px ${FONT_CANVAS}`; g.textAlign = 'center';
+      g.fillText(`SIDE ${side} · ${(spec.labelNote || '33⅓ RPM · STEREO').slice(0, 22)}`, cx, cy + R * 0.72);
     } else {
       const rg = g.createRadialGradient(cx, cy, 8, cx, cy, R);
       rg.addColorStop(0, spec.primary); rg.addColorStop(1, spec.accent);
       g.fillStyle = rg; g.fillRect(0, 0, S, S);
+      g.fillStyle = 'rgba(244,241,234,0.88)'; g.font = `600 11px ${FONT_CANVAS}`; g.textAlign = 'center';
+      g.fillText(`SIDE ${side}`, cx, cy + R * 0.54);
     }
 
     // Authentic debossed pressing stamper ring
@@ -1589,22 +1723,303 @@
     return tex;
   }
 
-  /* Back jacket: uses REAL Cover Art Archive Back scan when available; otherwise clean original cover back */
-  function buildSleeveBackTexture(track, palette, coverImg, backImg) {
+  /* Helper: crisp EAN/UPC barcode box for authentic LP Back Covers */
+  function drawBarcodeBox(g, x, y, w, h, seedStr) {
+    g.fillStyle = '#f4f1ea';
+    g.fillRect(x, y, w, h);
+    const rand = seededRand(hashStr(seedStr || '0602478225260'));
+    g.fillStyle = '#111114';
+    let bx = x + 8;
+    const endX = x + w - 8;
+    const barH = h - 18;
+    let i = 0;
+    while (bx < endX) {
+      const isGuard = i < 2 || bx > endX - 6;
+      const bw = isGuard ? 1.5 : (1.1 + Math.floor(rand() * 3) * 1.15);
+      const gap = isGuard ? 1.8 : (1.2 + Math.floor(rand() * 3) * 1.1);
+      g.fillRect(bx, y + 5, Math.min(bw, endX - bx), isGuard ? barH + 3 : barH);
+      bx += bw + gap;
+      i++;
+    }
+    const digits = (seedStr || '').replace(/[^0-9]/g, '').padEnd(12, '472819').slice(0, 12);
+    g.font = `500 8.5px ${FONT_CANVAS}`;
+    g.textAlign = 'center';
+    g.fillText(digits.split('').join(' '), x + w / 2, y + h - 4);
+    g.textAlign = 'left';
+  }
+
+  /* Authentic 12" LP Back Jacket:
+     - Uses REAL Cover Art Archive `Back` photograph when available!
+     - Otherwise renders an editorial archival Back Cover in Neue Haas Grotesk with real Side A / Side B
+       tracklist (from Apple iTunes Lookup), record label, catalog number, pressing spec & barcode. */
+  function buildSleeveBackTexture(track, palette, spec, coverImg, backImg) {
     const S = 512;
     const c = document.createElement('canvas'); c.width = c.height = S;
     const g = c.getContext('2d');
+
     if (backImg && backImg.naturalWidth) {
       const iw = backImg.naturalWidth, ih = backImg.naturalHeight, side = Math.min(iw, ih);
       g.drawImage(backImg, (iw - side) / 2, (ih - side) / 2, side, side, 0, 0, S, S);
-    } else if (coverImg && coverImg.naturalWidth) {
-      // Clean muted original artwork back (never a fake cartoon circle!)
-      const iw = coverImg.naturalWidth, ih = coverImg.naturalHeight, side = Math.min(iw, ih);
-      g.drawImage(coverImg, (iw - side) / 2, (ih - side) / 2, side, side, 0, 0, S, S);
-      g.fillStyle = 'rgba(10,10,12,0.28)'; g.fillRect(0, 0, S, S);
     } else {
-      g.fillStyle = shadeHex(palette.spine || '#18181c', -8); g.fillRect(0, 0, S, S);
+      const real = findRealPressing(track);
+      const baseBg = (real && real.spineBg) ? real.spineBg : (palette.spine || '#16161a');
+      const isLight = luminance(baseBg) > 0.56;
+      const ink = isLight ? '#141418' : '#f2efe9';
+      const ink2 = isLight ? 'rgba(20,20,24,0.68)' : 'rgba(242,239,233,0.68)';
+      const rule = isLight ? 'rgba(20,20,24,0.16)' : 'rgba(242,239,233,0.16)';
+
+      g.fillStyle = baseBg; g.fillRect(0, 0, S, S);
+
+      // Subtle atmospheric cover wash along the top edge (keeps real photography without fake shapes)
+      if (coverImg && coverImg.naturalWidth) {
+        g.save();
+        g.globalAlpha = isLight ? 0.10 : 0.16;
+        const iw = coverImg.naturalWidth, ih = coverImg.naturalHeight, side = Math.min(iw, ih);
+        g.drawImage(coverImg, (iw - side) / 2, (ih - side) / 2, side, side, 0, 0, S, S);
+        g.restore();
+      }
+
+      // Matte paper vignette
+      const vig = g.createLinearGradient(0, 0, 0, S);
+      vig.addColorStop(0, isLight ? 'rgba(255,255,255,0.12)' : 'rgba(0,0,0,0.18)');
+      vig.addColorStop(1, isLight ? 'rgba(0,0,0,0.06)' : 'rgba(0,0,0,0.42)');
+      g.fillStyle = vig; g.fillRect(0, 0, S, S);
+
+      const pad = 34;
+      // Top header: Artist & Album Title
+      g.fillStyle = ink2;
+      g.font = `600 11.5px ${FONT_CANVAS}`;
+      g.fillText((track.artist || '').toUpperCase().slice(0, 38), pad, 46);
+      g.fillStyle = ink;
+      const backAlbumTxt = displayAlbumName(track.album || track.title);
+      g.font = `700 ${backAlbumTxt.length > 26 ? 18 : 22}px ${FONT_CANVAS}`;
+      g.fillText(backAlbumTxt, pad, 74, S - pad * 2);
+
+      if (spec && spec.catno) {
+        g.fillStyle = ink2; g.textAlign = 'right';
+        g.font = `500 10.5px ${FONT_CANVAS}`;
+        g.fillText(spec.catno.toUpperCase().slice(0, 18), S - pad, 46);
+        g.textAlign = 'left';
+      }
+
+      g.fillStyle = rule; g.fillRect(pad, 88, S - pad * 2, 1);
+
+      // Side A & Side B Tracklist
+      const songs = (Array.isArray(track.tracklist) && track.tracklist.length)
+        ? track.tracklist
+        : [{ num: 1, name: track.title, dur: track.durationHint ? formatTime(track.durationHint) : '' }];
+      const splitAt = Math.ceil(songs.length / 2);
+      const sideA = songs.slice(0, splitAt);
+      const sideB = songs.slice(splitAt);
+
+      const colW = (S - pad * 2 - 24) / 2;
+      const drawSideCol = (label, list, x0, y0) => {
+        g.fillStyle = ink2;
+        g.font = `700 10.5px ${FONT_CANVAS}`;
+        g.fillText(label, x0, y0);
+        let y = y0 + 22;
+        list.slice(0, 9).forEach((s, idx) => {
+          const numStr = String(s.num || (idx + 1)).padStart(2, '0');
+          g.fillStyle = ink2;
+          g.font = `500 10.5px ${FONT_CANVAS}`;
+          g.fillText(numStr, x0, y);
+          g.fillStyle = ink;
+          g.font = `500 11.5px ${FONT_CANVAS}`;
+          const maxW = (sideB.length ? colW : S - pad * 2) - 52;
+          g.fillText(s.name || '', x0 + 22, y, maxW);
+          if (s.dur) {
+            g.fillStyle = ink2; g.textAlign = 'right';
+            g.font = `400 10px ${FONT_CANVAS}`;
+            g.fillText(s.dur, x0 + (sideB.length ? colW : S - pad * 2), y);
+            g.textAlign = 'left';
+          }
+          y += 24;
+        });
+      };
+
+      drawSideCol('SIDE A', sideA, pad, 118);
+      if (sideB.length) drawSideCol('SIDE B', sideB, pad + colW + 24, 118);
+
+      // Bottom archival credits + real pressing edition + EAN barcode
+      const footY = S - 92;
+      g.fillStyle = rule; g.fillRect(pad, footY - 12, S - pad * 2, 1);
+
+      g.fillStyle = ink;
+      g.font = `600 11px ${FONT_CANVAS}`;
+      g.fillText((spec?.label || '180g Original LP').toUpperCase(), pad, footY + 10, S - pad * 2 - 120);
+
+      g.fillStyle = ink2;
+      g.font = `500 9.5px ${FONT_CANVAS}`;
+      const lblLine = [spec?.recordLabel || 'STEREO', track.releaseYear || '', '33⅓ RPM · 12" LP'].filter(Boolean).join(' · ');
+      g.fillText(lblLine.toUpperCase(), pad, footY + 28, S - pad * 2 - 120);
+      g.font = `400 8.5px ${FONT_CANVAS}`;
+      g.fillText('ALL RIGHTS RESERVED · UNAUTHORIZED COPYING PROHIBITED.', pad, footY + 46, S - pad * 2 - 120);
+      g.fillText(`℗ & © ${track.releaseYear || '2025'} ${(spec?.recordLabel || track.artist || '').toUpperCase()}`, pad, footY + 60, S - pad * 2 - 120);
+
+      drawBarcodeBox(g, S - pad - 106, footY + 2, 106, 56, spec?.catno || track.uid);
     }
+
+    // Subtle right-edge spine fold shadow (back face spine lies on +X when viewed from back)
+    const rFold = g.createLinearGradient(S - 14, 0, S, 0);
+    rFold.addColorStop(0, 'rgba(0,0,0,0)'); rFold.addColorStop(0.55, 'rgba(0,0,0,0.14)'); rFold.addColorStop(1, 'rgba(0,0,0,0.38)');
+    g.fillStyle = rFold; g.fillRect(S - 14, 0, 14, S);
+
+    const tex = new THREE.CanvasTexture(c);
+    tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4; tex.needsUpdate = true;
+    return tex;
+  }
+
+  /* Physical Inner Sleeve / Lyric Booklet / Liner Insert (slides out of the jacket in "Inside Jacket" mode!):
+     - Uses REAL Cover Art Archive Booklet/Liner/Obi/Tray scan on front when available
+     - Otherwise renders a tactile printed matte archival inner sleeve whose RIGHT HALF (the exposed half when
+       pulled out of the outer jacket!) showcases the framed editorial plate, pressing edition, and full tracklist! */
+  function buildInnerInsertTexture(track, palette, spec, coverImg, insertImg, face = 'front') {
+    const S = 512;
+    const c = document.createElement('canvas'); c.width = c.height = S;
+    const g = c.getContext('2d');
+
+    if (face === 'front' && insertImg && insertImg.naturalWidth) {
+      const iw = insertImg.naturalWidth, ih = insertImg.naturalHeight, side = Math.min(iw, ih);
+      g.drawImage(insertImg, (iw - side) / 2, (ih - side) / 2, side, side, 0, 0, S, S);
+      const sh = g.createLinearGradient(0, 0, S, S);
+      sh.addColorStop(0, 'rgba(255,255,255,0.06)'); sh.addColorStop(1, 'rgba(0,0,0,0.10)');
+      g.fillStyle = sh; g.fillRect(0, 0, S, S);
+      const tex = new THREE.CanvasTexture(c);
+      tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4; tex.needsUpdate = true;
+      return tex;
+    }
+
+    // Tactile matte warm archival paper inner sleeve (contrasts crisply with the outer jacket & vinyl!)
+    const paper = '#eae4d8';
+    const ink = '#17171a';
+    const ink2 = 'rgba(23,23,26,0.62)';
+    const accent = (spec && spec.primary && spec.style !== 'black' && spec.style !== 'water') ? spec.primary : (palette.primary || '#33333a');
+
+    g.fillStyle = paper; g.fillRect(0, 0, S, S);
+    const rand = seededRand(hashStr((track.uid || '') + '#ins#' + face));
+    g.fillStyle = 'rgba(24,20,16,0.025)';
+    for (let i = 0; i < 320; i++) g.fillRect(rand() * S, rand() * S, 1 + rand() * 8, 1);
+
+    // Subtle right-edge paper lip shadow
+    const rLip = g.createLinearGradient(S - 10, 0, S, 0);
+    rLip.addColorStop(0, 'rgba(0,0,0,0)'); rLip.addColorStop(1, 'rgba(0,0,0,0.12)');
+    g.fillStyle = rLip; g.fillRect(S - 10, 0, 10, S);
+
+    if (face === 'front') {
+      // Left tucked half: subtle vertical archival margin + full artwork plate if user drags to rotate freely
+      const lx = 34;
+      if (coverImg && coverImg.naturalWidth) {
+        const iw = coverImg.naturalWidth, ih = coverImg.naturalHeight, side = Math.min(iw, ih);
+        g.save(); g.globalAlpha = 0.88;
+        g.drawImage(coverImg, (iw - side) / 2, (ih - side) / 2, side, side, lx, 68, 206, 206);
+        g.restore();
+        g.strokeStyle = 'rgba(23,23,26,0.18)'; g.lineWidth = 1; g.strokeRect(lx, 68, 206, 206);
+      }
+      g.fillStyle = 'rgba(23,23,26,0.12)'; g.fillRect(264, 28, 1, S - 56);
+
+      // Right exposed half (x = 282..486): 100% visible when slid out in "Inside Jacket" mode!
+      const rx = 282, rw = S - rx - 24;
+      // Authentic die-cut paper inner sleeve notch on exposed right-top edge
+      g.fillStyle = 'rgba(18,18,20,0.86)';
+      g.beginPath(); g.arc(rx + rw * 0.5, 0, 18, 0, Math.PI); g.fill();
+
+      g.fillStyle = ink2; g.font = `600 9px ${FONT_CANVAS}`;
+      g.fillText('INNER SLEEVE · LYRIC & LINER INSERT', rx, 40, rw);
+      g.fillStyle = 'rgba(23,23,26,0.16)'; g.fillRect(rx, 49, rw, 1);
+
+      // Compact framed artwork plate + title header
+      const miniArt = 54;
+      if (coverImg && coverImg.naturalWidth) {
+        const iw = coverImg.naturalWidth, ih = coverImg.naturalHeight, side = Math.min(iw, ih);
+        g.drawImage(coverImg, (iw - side) / 2, (ih - side) / 2, side, side, rx, 62, miniArt, miniArt);
+      } else {
+        g.fillStyle = accent; g.fillRect(rx, 62, miniArt, miniArt);
+      }
+      g.strokeStyle = 'rgba(23,23,26,0.20)'; g.lineWidth = 1; g.strokeRect(rx, 62, miniArt, miniArt);
+
+      const tx = rx + miniArt + 12, tw = rw - miniArt - 12;
+      g.fillStyle = ink2; g.font = `600 9.5px ${FONT_CANVAS}`;
+      g.fillText((track.artist || '').toUpperCase(), tx, 76, tw);
+      g.fillStyle = ink; g.font = `700 14.5px ${FONT_CANVAS}`;
+      g.fillText(displayAlbumName(track.album || track.title), tx, 96, tw);
+      g.fillStyle = accent; g.fillRect(tx, 106, 26, 2.5);
+
+      // Edition & Catalog spec strip
+      g.fillStyle = ink2; g.font = `600 8.5px ${FONT_CANVAS}`;
+      g.fillText('EDITION', rx, 138);
+      g.fillStyle = ink; g.font = `600 10.5px ${FONT_CANVAS}`;
+      g.fillText((spec?.label || '180g Original LP'), rx, 152, rw);
+      g.fillStyle = ink2; g.font = `500 9px ${FONT_CANVAS}`;
+      g.fillText([spec?.recordLabel || 'STEREO', spec?.catno || '', track.releaseYear || ''].filter(Boolean).join(' · '), rx, 168, rw);
+
+      g.fillStyle = 'rgba(23,23,26,0.16)'; g.fillRect(rx, 180, rw, 1);
+
+      // Full Side A / Side B Tracklist printed cleanly inside exposed column!
+      const songs = (Array.isArray(track.tracklist) && track.tracklist.length)
+        ? track.tracklist
+        : [{ num: 1, name: track.title, dur: track.durationHint ? formatTime(track.durationHint) : '' }];
+      const half = Math.ceil(songs.length / 2);
+      let y = 198;
+      g.fillStyle = ink2; g.font = `700 9px ${FONT_CANVAS}`;
+      g.fillText('SIDE A', rx, y); y += 16;
+      songs.slice(0, Math.min(half, 6)).forEach((s, idx) => {
+        g.fillStyle = ink2; g.font = `500 9px ${FONT_CANVAS}`;
+        g.fillText(String(s.num || idx + 1).padStart(2, '0'), rx, y);
+        g.fillStyle = ink; g.font = `500 10px ${FONT_CANVAS}`;
+        g.fillText(s.name || '', rx + 18, y, rw - 46);
+        if (s.dur) { g.fillStyle = ink2; g.textAlign = 'right'; g.font = `400 9px ${FONT_CANVAS}`; g.fillText(s.dur, rx + rw, y); g.textAlign = 'left'; }
+        y += 17;
+      });
+      if (songs.length > half) {
+        y += 6;
+        g.fillStyle = ink2; g.font = `700 9px ${FONT_CANVAS}`;
+        g.fillText('SIDE B', rx, y); y += 16;
+        songs.slice(half, half + 6).forEach((s, idx) => {
+          g.fillStyle = ink2; g.font = `500 9px ${FONT_CANVAS}`;
+          g.fillText(String(s.num || (half + idx + 1)).padStart(2, '0'), rx, y);
+          g.fillStyle = ink; g.font = `500 10px ${FONT_CANVAS}`;
+          g.fillText(s.name || '', rx + 18, y, rw - 46);
+          if (s.dur) { g.fillStyle = ink2; g.textAlign = 'right'; g.font = `400 9px ${FONT_CANVAS}`; g.fillText(s.dur, rx + rw, y); g.textAlign = 'left'; }
+          y += 17;
+        });
+      }
+
+      g.fillStyle = 'rgba(23,23,26,0.14)'; g.fillRect(rx, S - 42, rw, 1);
+      g.fillStyle = ink2; g.font = `500 8px ${FONT_CANVAS}`;
+      g.fillText('33⅓ RPM · ARCHIVAL ANTI-STATIC PAPER SLEEVE', rx, S - 24, rw);
+    } else {
+      // Back of inner sleeve (exposed on LEFT half when rotated 180° in Back + Inside mode)
+      const pad = 34;
+      g.fillStyle = ink2; g.font = `600 10px ${FONT_CANVAS}`;
+      g.fillText('LINER SHEET · SIDE A / SIDE B', pad, 46);
+      g.fillStyle = 'rgba(23,23,26,0.16)'; g.fillRect(pad, 56, S - pad * 2, 1);
+
+      g.fillStyle = ink; g.font = `700 24px ${FONT_CANVAS}`;
+      g.fillText(displayAlbumName(track.album || track.title), pad, 96, S - pad * 2);
+      g.fillStyle = ink2; g.font = `500 13px ${FONT_CANVAS}`;
+      g.fillText(`${track.artist || ''} · ${track.releaseDate || track.releaseYear || '12" LP'}`, pad, 120, S - pad * 2);
+
+      const songs = (Array.isArray(track.tracklist) && track.tracklist.length)
+        ? track.tracklist
+        : [{ num: 1, name: track.title, dur: track.durationHint ? formatTime(track.durationHint) : '' }];
+      let y = 162;
+      songs.slice(0, 12).forEach((s, idx) => {
+        g.fillStyle = ink2; g.font = `500 10.5px ${FONT_CANVAS}`;
+        g.fillText(String(s.num || idx + 1).padStart(2, '0'), pad, y);
+        g.fillStyle = ink; g.font = `500 12px ${FONT_CANVAS}`;
+        g.fillText(s.name || '', pad + 28, y, S - pad * 2 - 72);
+        if (s.dur) {
+          g.fillStyle = ink2; g.textAlign = 'right'; g.font = `400 10.5px ${FONT_CANVAS}`;
+          g.fillText(s.dur, S - pad, y); g.textAlign = 'left';
+        }
+        y += 23;
+      });
+
+      g.fillStyle = 'rgba(23,23,26,0.16)'; g.fillRect(pad, S - 62, S - pad * 2, 1);
+      g.fillStyle = ink2; g.font = `500 9.5px ${FONT_CANVAS}`;
+      g.fillText('HANDLE BY EDGES ONLY · STORE VERTICALLY IN ARCHIVAL SLEEVE', pad, S - 36);
+    }
+
     const tex = new THREE.CanvasTexture(c);
     tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4; tex.needsUpdate = true;
     return tex;
@@ -1729,6 +2144,7 @@
     uniform float uTranslucency;
     uniform float uPictureDisc;
     uniform float uWaterFilled;
+    uniform float uGlitter;
     uniform float uRealScan;
     uniform float uTime;
     uniform float uWaterTilt;
@@ -1753,6 +2169,12 @@
       p *= p + 33.33;
       p *= p + p;
       return fract(p);
+    }
+
+    vec2 hash22(vec2 p) {
+      vec3 p3 = fract(vec3(p.xyx) * vec3(0.1031, 0.1030, 0.0973));
+      p3 += dot(p3, p3.yzx + 33.33);
+      return fract((p3.xx + p3.yz) * p3.zy);
     }
 
     void grooveZones(float r, float seed, out float inGroove, out float bandMod, out float isLip) {
@@ -1899,7 +2321,7 @@
         return;
       }
 
-      // Standard / Colored / Translucent / Marble / Real-Scan Vinyl Shading
+      // Standard / Colored / Translucent / Marble / Glitter / Real-Scan Vinyl Shading
       float albedoLum = dot(albedo, vec3(0.299, 0.587, 0.114));
       float grooveAO = 1.0 - inGroove * (0.09 + (1.0 - microRing) * (0.12 + albedoLum * 0.06));
       float ndl1 = max(dot(N, normalize(uLightDir1)), 0.0);
@@ -1921,10 +2343,28 @@
       spec += grooveSpec(N, Tdir, normalize(uLightDir3), V, inGroove, microRing, bandMod, vec3(0.84, 0.91, 1.0) * 0.42);
       spec *= specGain;
 
+      // Live view-dependent metallic glitter flecks suspended inside translucent glitter vinyl!
+      vec3 glitterSpec = vec3(0.0);
+      if (uGlitter > 0.01 && r > 0.34) {
+        vec2 gCoord = (vLocalXY / uRadius) * 62.0;
+        vec2 cell = floor(gCoord);
+        vec2 fpos = fract(gCoord);
+        vec2 rnd = hash22(cell + vec2(uTrackSeed * 3.1, 7.3));
+        float distF = length(fpos - (0.2 + rnd * 0.6));
+        float flakeMask = smoothstep(0.30, 0.06, distF) * step(0.42, rnd.x);
+        vec3 flakeTilt = normalize(vec3((rnd.x - 0.5) * 1.5, (rnd.y - 0.5) * 1.5, 1.0));
+        vec3 flakeN = normalize(vWorldNormal * flakeTilt.z + vWorldTangentX * flakeTilt.x + vWorldTangentY * flakeTilt.y);
+        vec3 H1 = normalize(normalize(uLightDir1) + V);
+        vec3 H2 = normalize(normalize(uLightDir2) + V);
+        float glint = pow(max(dot(flakeN, H1), 0.0), 22.0) * 1.55 + pow(max(dot(flakeN, H2), 0.0), 18.0) * 1.05;
+        vec3 flakeTint = mix(vec3(1.0, 0.84, 0.46), vec3(1.0, 0.97, 0.88), rnd.y);
+        glitterSpec = flakeTint * flakeMask * glint * uGlitter;
+      }
+
       float fresnel = pow(1.0 - max(dot(N, V), 0.0), 3.6);
       vec3 envRefl = vec3(0.95, 0.94, 0.92) * fresnel * (0.28 + isLip * 0.42) * mix(1.0, 0.5, albedoLum);
       float deadRing = smoothstep(0.352, 0.356, r) * (1.0 - smoothstep(0.356, 0.360, r));
-      vec3 col = diffuse + spec + envRefl + vec3(0.05) * deadRing;
+      vec3 col = diffuse + spec + glitterSpec + envRefl + vec3(0.05) * deadRing;
       col = col / (vec3(1.0) + max(col - vec3(0.82), vec3(0.0)) * 0.65);
 
       if (uSleeveShadow > 0.001) {
@@ -1977,13 +2417,18 @@
     ready: false,
     renderer: null, scene: null, camera: null, dummyTex: null,
     sleeveGroup: null, sleeves: [],
-    vinylGroup: null, vinylBody: null, vinylShaderMat: null, vinylEdgeMat: null, labelMesh: null, labelMat: null,
+    vinylGroup: null, vinylBody: null, vinylShaderMat: null, vinylEdgeMat: null,
+    topFace: null, bottomFace: null, labelMesh: null, labelMat: null, labelMeshB: null, labelMatB: null,
+    holeRing: null, hole: null, holeRingB: null, holeB: null,
+    insertGroup: null, insertMesh: null, insertFrontMat: null, insertBackMat: null, insertEdgeMat: null,
     deckGroup: null, tonearmPivot: null, deckMaterials: [], deckOpacity: 0,
-    sleeveTexCache: new Map(), vinylTexCache: new Map(), activeVinylKey: '',
+    sleeveTexCache: new Map(), vinylTexCache: new Map(), insertTexCache: new Map(),
+    activeVinylKey: '', activeInsertKey: '',
     shelfPos: 0, shelfTarget: 0, shelfVel: 0, isDraggingShelf: false,
     tiltX: 0, tiltY: 0, tiltTargetX: 0, tiltTargetY: 0,
+    inspectMode: 'front', orbitY: 0, orbitTargetY: 0, orbitX: 0, orbitTargetX: 0, insertSlide: 0,
     vinylPose: { x: 0, y: 0, z: 0, rx: 0, ry: 0, scale: 1, spin: 0, spinVel: 0, opacity: 0, shadow: 0, sleeveEdgeX: 0 },
-    detailSleevePose: { x: 0, y: 0, z: 0, rx: 0, ry: 0, scale: 1 },
+    detailSleevePose: { x: 0, y: 0, z: 0, rx: 0, ry: 0, baseRy: 0, scale: 1 },
     pullOutProgress: 0, reinsertAnim: 0,
     lastT: 0, width: 1, height: 1,
   };
@@ -1999,7 +2444,10 @@
     GL.dummyTex = makeDummyTexture();
 
     canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); }, false);
-    canvas.addEventListener('webglcontextrestored', () => { GL.sleeveTexCache.clear(); GL.vinylTexCache.clear(); GL.activeVinylKey = ''; resizeGL(); }, false);
+    canvas.addEventListener('webglcontextrestored', () => {
+      GL.sleeveTexCache.clear(); GL.vinylTexCache.clear(); GL.insertTexCache.clear();
+      GL.activeVinylKey = ''; GL.activeInsertKey = ''; resizeGL();
+    }, false);
 
     const scene = new THREE.Scene(); GL.scene = scene;
     const camera = new THREE.PerspectiveCamera(34, 1, 0.1, 120);
@@ -2013,6 +2461,7 @@
 
     buildSleevesPool();
     buildVinylRecord();
+    buildInnerInsert();
     buildTurntableDeck();
 
     resizeGL();
@@ -2103,6 +2552,7 @@
         uTranslucency: { value: 0.0 },
         uPictureDisc:  { value: 0.0 },
         uWaterFilled:  { value: 0.0 },
+        uGlitter:      { value: 0.0 },
         uRealScan:     { value: 0.0 },
         uTime:         { value: 0.0 },
         uWaterTilt:    { value: 0.0 },
@@ -2119,14 +2569,23 @@
     });
     GL.vinylShaderMat = vinylShaderMat;
 
-    const topFace = new THREE.Mesh(new THREE.CircleGeometry(VINYL_RAD, 128), vinylShaderMat);
+    const discGeo = new THREE.CircleGeometry(VINYL_RAD, 128);
+    // Side A face (+Z)
+    const topFace = new THREE.Mesh(discGeo, vinylShaderMat);
     topFace.position.z = VINYL_THICK / 2 + 0.001;
     GL.topFace = topFace;
     group.add(topFace);
 
+    // Side B face (-Z, rotated 180° around Y so full 360° inspection shows authentic double-sided vinyl!)
+    const bottomFace = new THREE.Mesh(discGeo, vinylShaderMat);
+    bottomFace.position.z = -VINYL_THICK / 2 - 0.001;
+    bottomFace.rotation.y = Math.PI;
+    GL.bottomFace = bottomFace;
+    group.add(bottomFace);
+
     const edgeMat = new THREE.MeshStandardMaterial({ color: 0x101014, roughness: 0.22, metalness: 0.14, transparent: true, opacity: 1.0 });
     GL.vinylEdgeMat = edgeMat;
-    // Open-ended cylinder renders ONLY the crisp outer 3D disc edge (never depth-culls the top shader or center label!)
+    // Open-ended cylinder renders ONLY the crisp outer 3D disc edge (never depth-culls top/bottom faces or center labels!)
     const body = new THREE.Mesh(
       new THREE.CylinderGeometry(VINYL_RAD, VINYL_RAD, VINYL_THICK, 96, 1, true),
       edgeMat
@@ -2135,26 +2594,65 @@
     GL.vinylBody = body;
     group.add(body);
 
-    // True 100mm LP center paper label (exact 1/3 diameter of 300mm LP!)
+    const lblGeo = new THREE.CircleGeometry(VINYL_RAD * 0.3333, 96);
+    // True 100mm LP center paper label — Side A (+Z)
     const labelMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.72, metalness: 0.02, transparent: true, opacity: 1.0 });
     GL.labelMat = labelMat;
-    const labelMesh = new THREE.Mesh(new THREE.CircleGeometry(VINYL_RAD * 0.3333, 96), labelMat);
+    const labelMesh = new THREE.Mesh(lblGeo, labelMat);
     labelMesh.position.z = VINYL_THICK / 2 + 0.0035;
     GL.labelMesh = labelMesh;
     group.add(labelMesh);
 
-    // True 7.24mm center spindle hole (2.41% of 300mm LP!)
-    const holeRing = new THREE.Mesh(
-      new THREE.RingGeometry(VINYL_RAD * 0.0241, VINYL_RAD * 0.032, 32),
-      new THREE.MeshStandardMaterial({ color: 0x222228, roughness: 0.35, metalness: 0.4 })
-    );
+    // True 100mm LP center paper label — Side B (-Z)
+    const labelMatB = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.72, metalness: 0.02, transparent: true, opacity: 1.0 });
+    GL.labelMatB = labelMatB;
+    const labelMeshB = new THREE.Mesh(lblGeo, labelMatB);
+    labelMeshB.position.z = -VINYL_THICK / 2 - 0.0035;
+    labelMeshB.rotation.y = Math.PI;
+    GL.labelMeshB = labelMeshB;
+    group.add(labelMeshB);
+
+    // True 7.24mm center spindle hole on both Side A & Side B
+    const ringGeo = new THREE.RingGeometry(VINYL_RAD * 0.0241, VINYL_RAD * 0.032, 32);
+    const ringMat = new THREE.MeshStandardMaterial({ color: 0x222228, roughness: 0.35, metalness: 0.4 });
+    const holeGeo = new THREE.CircleGeometry(VINYL_RAD * 0.0241, 32);
+    const holeMat = new THREE.MeshBasicMaterial({ color: 0x050507 });
+
+    const holeRing = new THREE.Mesh(ringGeo, ringMat);
     holeRing.position.z = VINYL_THICK / 2 + 0.0045;
-    GL.holeRing = holeRing;
-    group.add(holeRing);
-    const hole = new THREE.Mesh(new THREE.CircleGeometry(VINYL_RAD * 0.0241, 32), new THREE.MeshBasicMaterial({ color: 0x050507 }));
+    GL.holeRing = holeRing; group.add(holeRing);
+    const hole = new THREE.Mesh(holeGeo, holeMat);
     hole.position.z = VINYL_THICK / 2 + 0.005;
-    GL.hole = hole;
-    group.add(hole);
+    GL.hole = hole; group.add(hole);
+
+    const holeRingB = new THREE.Mesh(ringGeo, ringMat);
+    holeRingB.position.z = -VINYL_THICK / 2 - 0.0045;
+    holeRingB.rotation.y = Math.PI;
+    GL.holeRingB = holeRingB; group.add(holeRingB);
+    const holeB = new THREE.Mesh(holeGeo, holeMat);
+    holeB.position.z = -VINYL_THICK / 2 - 0.005;
+    holeB.rotation.y = Math.PI;
+    GL.holeB = holeB; group.add(holeB);
+
+    group.visible = false;
+    GL.scene.add(group);
+  }
+
+  function buildInnerInsert() {
+    const group = new THREE.Group();
+    GL.insertGroup = group;
+
+    const frontMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.68, metalness: 0.02, transparent: true, opacity: 1.0 });
+    const backMat  = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.68, metalness: 0.02, transparent: true, opacity: 1.0 });
+    const edgeMat  = new THREE.MeshStandardMaterial({ color: 0xdad3c4, roughness: 0.80, metalness: 0.02, transparent: true, opacity: 1.0 });
+    GL.insertFrontMat = frontMat;
+    GL.insertBackMat  = backMat;
+    GL.insertEdgeMat  = edgeMat;
+
+    const geo = new THREE.BoxGeometry(SLEEVE_SIZE * 0.955, SLEEVE_SIZE * 0.955, 0.012);
+    const mesh = new THREE.Mesh(geo, [edgeMat, edgeMat, edgeMat, edgeMat, frontMat, backMat]);
+    GL.insertMesh = mesh;
+    group.add(mesh);
 
     group.visible = false;
     GL.scene.add(group);
@@ -2228,7 +2726,8 @@
   }
 
   function ensureSleeveTextures(slot, track, index) {
-    const key = `${track.uid}|${track.artwork}|${track.mbCatno || ''}|${track.mbSpineUrl || ''}|${track.mbBackUrl || ''}`;
+    const tlLen = Array.isArray(track.tracklist) ? track.tracklist.length : 0;
+    const key = `${track.uid}|${track.artwork}|${track.mbCatno || ''}|${track.mbSpineUrl || ''}|${track.mbBackUrl || ''}|${tlLen}`;
     if (slot.boundKey === key) return;
     slot.boundKey = key;
 
@@ -2243,7 +2742,7 @@
 
     const pack = {
       front: buildSleeveFrontTexture(track, pal, immediateCover),
-      back:  buildSleeveBackTexture(track, pal, immediateCover, immediateBack),
+      back:  buildSleeveBackTexture(track, pal, spec, immediateCover, immediateBack),
       spine: buildSleeveSpineTexture(track, pal, spec, immediateSpine),
       open:  buildSleeveOpenEdgeTexture(pal),
       pal
@@ -2269,7 +2768,7 @@
         const freshSpec = resolveVinylSpec(track);
         const upgraded = {
           front: buildSleeveFrontTexture(track, extracted, cImg),
-          back:  buildSleeveBackTexture(track, extracted, cImg, bImg),
+          back:  buildSleeveBackTexture(track, extracted, freshSpec, cImg, bImg),
           spine: buildSleeveSpineTexture(track, extracted, freshSpec, sImg),
           open:  buildSleeveOpenEdgeTexture(extracted),
           pal: extracted
@@ -2284,7 +2783,7 @@
         const active = activeTrackForVisual();
         if (active && active.uid === track.uid) {
           applyVinylTextures(active, true);
-          updateAmbientGlow(active);
+          applyInsertTextures(active, true);
           updateShelfMeta();
           if (state.view === 'detail') paintDetailPressingUI();
         }
@@ -2315,20 +2814,28 @@
       GL.vinylShaderMat.uniforms.uTranslucency.value = spec.translucency;
       GL.vinylShaderMat.uniforms.uPictureDisc.value = spec.style === 'picturedisc' ? 1.0 : 0.0;
       GL.vinylShaderMat.uniforms.uWaterFilled.value = spec.style === 'water' ? 1.0 : 0.0;
+      GL.vinylShaderMat.uniforms.uGlitter.value = spec.style === 'glitter' ? 1.0 : 0.0;
       GL.vinylShaderMat.uniforms.uRealScan.value = isRealMediumLoaded ? 1.0 : 0.0;
       GL.vinylShaderMat.uniforms.uBaseColor.value.set(spec.style === 'black' ? '#121216' : spec.primary);
       GL.vinylEdgeMat.color.set(spec.style === 'water' ? '#b8cdd4' : (spec.style === 'black' ? '#0d0d10' : shadeHex(spec.primary, -34)));
       const tm = spec.thickMul || 1.0;
       const halfT = (VINYL_THICK * tm) / 2;
       GL.vinylBody.scale.set(1, tm, 1);
-      if (GL.topFace) GL.topFace.position.z = halfT + 0.001;
-      if (GL.labelMesh) GL.labelMesh.position.z = halfT + 0.0035;
-      if (GL.holeRing) GL.holeRing.position.z = halfT + 0.0045;
-      if (GL.hole) GL.hole.position.z = halfT + 0.005;
+      if (GL.topFace)    GL.topFace.position.z    =  halfT + 0.001;
+      if (GL.bottomFace) GL.bottomFace.position.z = -halfT - 0.001;
+      if (GL.labelMesh)  GL.labelMesh.position.z  =  halfT + 0.0035;
+      if (GL.labelMeshB) GL.labelMeshB.position.z = -halfT - 0.0035;
+      if (GL.holeRing)   GL.holeRing.position.z   =  halfT + 0.0045;
+      if (GL.holeRingB)  GL.holeRingB.position.z  = -halfT - 0.0045;
+      if (GL.hole)       GL.hole.position.z       =  halfT + 0.005;
+      if (GL.holeB)      GL.holeB.position.z      = -halfT - 0.005;
       // Hide synthetic center label when an actual scanned Cover Art Archive physical vinyl disc is loaded (it already has the real printed label!)
       GL.labelMesh.visible = !isRealMediumLoaded;
+      GL.labelMeshB.visible = !isRealMediumLoaded;
       GL.labelMat.map = pack.label;
       GL.labelMat.needsUpdate = true;
+      GL.labelMatB.map = pack.labelB;
+      GL.labelMatB.needsUpdate = true;
     };
 
     if (!forceRebuild && GL.vinylTexCache.has(key)) {
@@ -2343,13 +2850,14 @@
 
     const pack = {
       art: buildVinylArtTexture(track, spec, coverImg, mediumImg),
-      label: buildCenterLabelTexture(track, spec, coverImg),
+      label: buildCenterLabelTexture(track, spec, coverImg, 'A'),
+      labelB: buildCenterLabelTexture(track, spec, coverImg, 'B'),
       isRealMedium
     };
     if (GL.vinylTexCache.size >= 10) {
       const oldest = GL.vinylTexCache.keys().next().value;
       const old = GL.vinylTexCache.get(oldest);
-      if (old) { old.art.dispose(); old.label.dispose(); }
+      if (old) { old.art.dispose(); old.label.dispose(); if (old.labelB) old.labelB.dispose(); }
       GL.vinylTexCache.delete(oldest);
     }
     GL.vinylTexCache.set(key, pack);
@@ -2367,9 +2875,58 @@
         const cur = activeTrackForVisual();
         if (cur && cur.uid === track.uid) {
           applyVinylTextures(cur, true);
-          updateAmbientGlow(cur);
+          applyInsertTextures(cur, true);
           updateShelfMeta();
         }
+      });
+    }
+  }
+
+  function applyInsertTextures(track, forceRebuild = false) {
+    if (!GL.ready || !track || !GL.insertFrontMat) return;
+    const spec = resolveVinylSpec(track);
+    const tlLen = Array.isArray(track.tracklist) ? track.tracklist.length : 0;
+    const key = `${track.uid}|${track.artwork}|${track.mbInsertUrl || ''}|${tlLen}|${spec.label}`;
+    if (!forceRebuild && GL.activeInsertKey === key) return;
+    GL.activeInsertKey = key;
+
+    const applyPack = pack => {
+      GL.insertFrontMat.map = pack.front; GL.insertFrontMat.needsUpdate = true;
+      GL.insertBackMat.map  = pack.back;  GL.insertBackMat.needsUpdate = true;
+    };
+
+    if (!forceRebuild && GL.insertTexCache.has(key)) {
+      applyPack(GL.insertTexCache.get(key));
+      return;
+    }
+
+    const pal = getTrackPalette(track);
+    const coverImg = loadedImageCache.get((track.artwork || '').replace(/^http:\/\//i, 'https://')) || null;
+    const insertImg = track.mbInsertUrl ? (loadedImageCache.get(track.mbInsertUrl) || null) : null;
+
+    const pack = {
+      front: buildInnerInsertTexture(track, pal, spec, coverImg, insertImg, 'front'),
+      back:  buildInnerInsertTexture(track, pal, spec, coverImg, insertImg, 'back'),
+    };
+    if (GL.insertTexCache.size >= 8) {
+      const oldest = GL.insertTexCache.keys().next().value;
+      const old = GL.insertTexCache.get(oldest);
+      if (old) { old.front.dispose(); old.back.dispose(); }
+      GL.insertTexCache.delete(oldest);
+    }
+    GL.insertTexCache.set(key, pack);
+    applyPack(pack);
+
+    const needCover = !coverImg && track.artwork;
+    const needIns = !insertImg && track.mbInsertUrl;
+    if (needCover || needIns) {
+      Promise.all([
+        needCover ? loadCorsImage(track.artwork) : Promise.resolve(coverImg),
+        needIns ? loadCorsImage(track.mbInsertUrl) : Promise.resolve(insertImg),
+      ]).then(([cImg, iImg]) => {
+        if (!cImg && !iImg) return;
+        const cur = activeTrackForVisual();
+        if (cur && cur.uid === track.uid) applyInsertTextures(cur, true);
       });
     }
   }
@@ -2385,7 +2942,8 @@
              image_3.png — EVERY record shows its REAL slim spine & REAL
              original front cover art (zero fake backs, zero vinyl overlap!).
      DETAIL = Focused sleeve slides out, rotates 90° front-facing, and pulls
-             out its real-life physical vinyl (water-filled, real scan, etc.).
+             out its real-life physical vinyl — with full 360° orbit (Front,
+             Back Cover + Side B vinyl) and Inside Jacket liner insert!
      ========================================================================== */
   function tickGL(now) {
     requestAnimationFrame(tickGL);
@@ -2416,6 +2974,10 @@
     const tiltK = 1 - Math.pow(0.002, dt);
     GL.tiltX = lerp(GL.tiltX, GL.tiltTargetX, tiltK);
     GL.tiltY = lerp(GL.tiltY, GL.tiltTargetY, tiltK);
+    const orbitK = 1 - Math.pow(0.0004, dt);
+    GL.orbitY = lerp(GL.orbitY, GL.orbitTargetY, orbitK);
+    GL.orbitX = lerp(GL.orbitX, GL.orbitTargetX, orbitK);
+    GL.insertSlide = lerp(GL.insertSlide, (state.view === 'detail' && GL.inspectMode === 'inside') ? 1.0 : 0.0, orbitK);
     if (GL.reinsertAnim > 0) GL.reinsertAnim = Math.max(0, GL.reinsertAnim - dt * 2.4);
     const reinsertDip = Math.sin(GL.reinsertAnim * Math.PI);
 
@@ -2427,6 +2989,7 @@
     if (!hasLib) {
       GL.sleeves.forEach(s => s.group.visible = false);
       GL.vinylGroup.visible = false; GL.deckGroup.visible = false;
+      if (GL.insertGroup) GL.insertGroup.visible = false;
       GL.renderer.render(GL.scene, GL.camera);
       return;
     }
@@ -2442,7 +3005,7 @@
     const sec = now * 0.001;
     const breathe = Math.sin(sec * 0.75) * 0.08;
     GL.vinylShaderMat.uniforms.uTime.value = sec;
-    GL.vinylShaderMat.uniforms.uWaterTilt.value = GL.tiltY;
+    GL.vinylShaderMat.uniforms.uWaterTilt.value = GL.tiltY + Math.sin(GL.orbitY) * 0.35;
     GL.vinylShaderMat.uniforms.uLightDir1.value.set(-0.45 + GL.tiltY * 0.45 + breathe, 0.72 - GL.tiltX * 0.4, 0.85);
     GL.vinylShaderMat.uniforms.uLightDir2.value.set(0.75 - GL.tiltY * 0.35, -0.35 + GL.tiltX * 0.3, 0.62);
 
@@ -2452,10 +3015,10 @@
     if (view === 'shelf') {
       GL.pullOutProgress = lerp(GL.pullOutProgress, 0, kPose * 1.4);
       GL.deckOpacity = lerp(GL.deckOpacity, 0, kPose);
+      if (GL.insertGroup) GL.insertGroup.visible = false;
 
       const centerIdx = clamp(Math.round(GL.shelfPos), 0, maxIdx);
 
-      // True-to-life tight archival spine spacing (like image_3.png!) while keeping zero collision with the pulled-forward center record!
       const leftStep  = (isNarrow ? 0.44 : 0.60) * shelfScale;
       const rightStep = (isNarrow ? 0.46 : 0.62) * shelfScale;
       const leftGap   = (isNarrow ? 1.10 : 1.38) * shelfScale;
@@ -2474,11 +3037,6 @@
         const absD = Math.abs(diff);
         const focus = smoothstep(1.0, 0.0, absD);
 
-        // Smooth physical rack positioning:
-        // - Focused record (diff=0) pulls cleanly forward (+Z) and opens slightly (rotY=0.92 rad / 53°) so you see
-        //   its crisp slim real spine AND its original front album cover!
-        // - Left neighbors (diff<0) pack tightly like image_3.png showing slim real spines + front cover edges (rotY ~ 1.34 rad)
-        // - Right neighbors (diff>0) ALSO face their REAL ORIGINAL FRONT COVERS toward the viewer (rotY ~ 1.24 rad, NEVER >90° fake back!)
         let x;
         if (diff < 0) {
           const a = -diff;
@@ -2487,13 +3045,11 @@
           const a = diff;
           x = a <= 1.0 ? lerp(0, rightGap, smoothstep(0, 1, a)) : (rightGap + (a - 1.0) * rightStep);
         }
-        // Shift whole rack slightly left so the open focused cover sits optically centered
         x -= (isNarrow ? 0.14 : 0.20) * shelfScale;
 
         const z = focus * (isNarrow ? 0.85 : 1.08) * shelfScale - absD * (isNarrow ? 0.16 : 0.22) * shelfScale;
         const y = shelfCenterY + focus * 0.10 * shelfScale;
 
-        // Every record stays < 82° so ONLY real slim spines and REAL ORIGINAL FRONT COVERS are ever shown!
         const sideRotY = diff < 0 ? clamp(1.36 + absD * 0.02, 1.34, 1.44) : clamp(1.22 + absD * 0.03, 1.20, 1.36);
         const rotY = lerp(sideRotY, 0.90, focus);
 
@@ -2526,14 +3082,14 @@
       GL.vinylGroup.visible = vp.opacity > 0.02;
     }
 
-    /* ---------- VIEW 2: DETAIL (Front-Facing Album + Real-Life Peeking Vinyl) ---------- */
+    /* ---------- VIEW 2: DETAIL (360° Front/Back Inspection + Inner Sleeve Insert + Real Vinyl) ---------- */
     else if (view === 'detail') {
       GL.deckOpacity = lerp(GL.deckOpacity, 0, kPose);
 
       const slotRect = $('dtPreviewSlot').getBoundingClientRect();
       const slotW = worldForRect(slotRect, 1.6);
-      const totalWidthFactor = 1.62;
-      const heroScale = clamp(Math.min(slotW.h * 0.94, (slotW.w * 0.94) / totalWidthFactor) / SLEEVE_SIZE, 0.30, 1.12);
+      const totalWidthFactor = lerp(1.62, 2.02, GL.insertSlide);
+      const heroScale = clamp(Math.min(slotW.h * 0.94, (slotW.w * 0.94) / totalWidthFactor) / SLEEVE_SIZE, 0.28, 1.10);
 
       const centerSlot = GL.sleeves[centerSlotIdx];
       const track = state.library[state.shelfIndex] || state.library[0];
@@ -2551,37 +3107,58 @@
       }
 
       const scrollFade = smoothstep(-slotRect.height * 0.7, slotRect.height * 0.15, slotRect.bottom);
-      const sleeveTargetX = slotW.x - (SLEEVE_SIZE * 0.28) * heroScale;
-      const sleeveTargetY = slotW.y;
-      const sleeveTargetZ = 1.6;
+      const dp = GL.detailSleevePose;
+      dp.scale = lerp(dp.scale, heroScale, kPose);
+      dp.baseRy = lerp(dp.baseRy, -0.05, kPose);
+      dp.rx = lerp(dp.rx, 0.03 + GL.orbitX + GL.tiltX * 0.22, kPose * 1.4);
+      dp.ry = dp.baseRy + GL.orbitY + GL.tiltY * 0.24;
+
+      const assemblyRot = new THREE.Euler(dp.rx, dp.ry, 0, 'XYZ');
+      const jacketLocalX = -lerp(0.28, 0.48, GL.insertSlide) * SLEEVE_SIZE * dp.scale;
+      const jacketOffset = new THREE.Vector3(jacketLocalX, 0, 0).applyEuler(assemblyRot);
+
+      dp.x = lerp(dp.x, slotW.x + jacketOffset.x, Math.min(1, kPose * 1.45));
+      dp.y = lerp(dp.y, slotW.y + jacketOffset.y, Math.min(1, kPose * 2.2));
+      dp.z = lerp(dp.z, 1.6 + jacketOffset.z, Math.min(1, kPose * 1.45));
 
       centerSlot.group.visible = scrollFade > 0.01;
       centerSlot.polyMesh.visible = false;
       centerSlot.reflFront.visible = false;
       centerSlot.reflSpine.visible = false;
-
-      const dp = GL.detailSleevePose;
-      dp.x = lerp(dp.x, sleeveTargetX, kPose);
-      dp.y = lerp(dp.y, sleeveTargetY, Math.min(1, kPose * 2.2));
-      dp.z = lerp(dp.z, sleeveTargetZ, kPose);
-      dp.scale = lerp(dp.scale, heroScale, kPose);
-      dp.rx = lerp(dp.rx, 0.03 + GL.tiltX * 0.32, kPose);
-      dp.ry = lerp(dp.ry, -0.05 + GL.tiltY * 0.38, kPose);
-
       centerSlot.group.position.set(dp.x, dp.y, dp.z);
-      centerSlot.group.rotation.set(dp.rx, dp.ry, 0);
+      centerSlot.group.rotation.copy(assemblyRot);
       centerSlot.group.scale.setScalar(dp.scale);
       centerSlot.frontMat.color.setScalar(1.0);
+      centerSlot.backMat.color.setScalar(1.0);
       centerSlot.spineMat.color.setScalar(1.0);
       setSleeveOpacity(centerSlot, scrollFade);
 
-      const faceReady = smoothstep(0.55, 0.08, Math.abs(dp.ry));
+      const faceReady = smoothstep(0.55, 0.08, Math.abs(dp.baseRy));
       GL.pullOutProgress = lerp(GL.pullOutProgress, faceReady, kPose * 0.9);
 
+      // Physical Inner Sleeve / Booklet Insert sliding out between Jacket & Vinyl in "Inside Jacket" mode
+      if (GL.insertGroup) {
+        const showIns = scrollFade > 0.01 && GL.insertSlide > 0.015 && GL.pullOutProgress > 0.05;
+        GL.insertGroup.visible = showIns;
+        if (showIns) {
+          const insPull = 0.47 * GL.insertSlide * GL.pullOutProgress;
+          const insVec = new THREE.Vector3(SLEEVE_SIZE * insPull * dp.scale, 0, -0.044 * dp.scale).applyEuler(assemblyRot);
+          GL.insertGroup.position.set(dp.x + insVec.x, dp.y + insVec.y, dp.z + insVec.z);
+          GL.insertGroup.rotation.copy(assemblyRot);
+          GL.insertGroup.scale.setScalar(dp.scale);
+          const insOp = scrollFade * smoothstep(0.015, 0.14, GL.insertSlide);
+          GL.insertFrontMat.opacity = insOp;
+          GL.insertBackMat.opacity  = insOp;
+          GL.insertEdgeMat.opacity  = insOp;
+        }
+      }
+
+      // Double-sided physical 12" vinyl sliding out cleanly from the jacket/inner sleeve
       GL.vinylGroup.visible = scrollFade > 0.01 && GL.pullOutProgress > 0.02;
-      const pullAmount = (0.56 - reinsertDip * 0.42) * GL.pullOutProgress;
-      const localRight = new THREE.Vector3(SLEEVE_SIZE * pullAmount * dp.scale, 0, -0.008);
-      localRight.applyEuler(centerSlot.group.rotation);
+      const pullBase = lerp(0.56, 0.90, GL.insertSlide);
+      const pullAmount = (pullBase - reinsertDip * 0.42) * GL.pullOutProgress;
+      const vinylZ = lerp(0.0, -0.084, GL.insertSlide) * dp.scale;
+      const localRight = new THREE.Vector3(SLEEVE_SIZE * pullAmount * dp.scale, 0, vinylZ).applyEuler(assemblyRot);
 
       vp.x = dp.x + localRight.x;
       vp.y = dp.y + localRight.y;
@@ -2590,14 +3167,16 @@
       vp.ry = dp.ry;
       vp.scale = dp.scale; // Exact 1:1 physical 300mm-to-315mm scale ratio!
       vp.opacity = scrollFade * smoothstep(0.02, 0.16, GL.pullOutProgress);
-      vp.shadow = 0.92;
-      vp.sleeveEdgeX = dp.x + (SLEEVE_SIZE * 0.48) * dp.scale * Math.cos(dp.ry);
+      // Fade jacket cast-shadow smoothly to 0 when orbiting to the Back Cover so Side B never gets an inverted shadow!
+      vp.shadow = 0.92 * clamp(Math.cos(dp.ry), 0, 1) * (1.0 - GL.insertSlide * 0.45);
+      vp.sleeveEdgeX = dp.x + (SLEEVE_SIZE * (0.48 + 0.44 * GL.insertSlide)) * dp.scale * Math.cos(dp.ry);
       vp.spin += dt * 0.14;
     }
 
     /* ---------- VIEW 3: NOW PLAYING (33⅓ RPM Turntable Deck) ---------- */
     else if (view === 'player') {
       GL.deckOpacity = lerp(GL.deckOpacity, 1.0, kPose);
+      if (GL.insertGroup) GL.insertGroup.visible = false;
 
       for (let i = 0; i < MAX_COVER_SLOTS; i++) {
         const s = GL.sleeves[i];
@@ -2648,6 +3227,7 @@
     GL.vinylShaderMat.uniforms.uSleeveEdgeX.value = vp.sleeveEdgeX;
     GL.vinylEdgeMat.opacity = vp.opacity;
     GL.labelMat.opacity = vp.opacity;
+    if (GL.labelMatB) GL.labelMatB.opacity = vp.opacity;
 
     if (GL.deckOpacity < 0.02 && view !== 'player') GL.deckGroup.visible = false;
     GL.renderer.render(GL.scene, GL.camera);
@@ -2657,15 +3237,15 @@
      8. STATE, PERSISTENCE & CURATED REAL-WORLD STARTER CRATE
      ========================================================================== */
   const KEYS = {
-    settings:  'luup_settings_v5',
-    library:   'luup_library_v5',
-    liked:     'luup_liked_v5',
-    session:   'luup_session_v5',
-    pressings: 'luup_pressings_v5',
-    cover:     'luup_cover_cache_v5',
-    wiki:      'luup_wiki_cache_v5',
-    mb:        'luup_mb_cache_v5',
-    seeded:    'luup_seeded_v5',
+    settings:  'luup_settings_v6',
+    library:   'luup_library_v6',
+    liked:     'luup_liked_v6',
+    session:   'luup_session_v6',
+    pressings: 'luup_pressings_v6',
+    cover:     'luup_cover_cache_v6',
+    wiki:      'luup_wiki_cache_v6',
+    mb:        'luup_mb_cache_v6',
+    seeded:    'luup_seeded_v6',
   };
 
   const state = {
@@ -2681,11 +3261,12 @@
   };
 
   // Curated starter crate featuring authentic real-life pressings (including Bon Jovi Water-Filled,
-  // Billie Eilish Olive Moss, Tyler IGOR Mint, Fred again.. ten days, Daft Punk RAM, Pink Floyd Prism!)
+  // Taylor Swift Sweat & Vanilla Perfume Orange Glitter, Billie Eilish Olive Moss, Tyler IGOR Mint, etc.)
   const STARTER_CRATE = [
     { query: 'Fleetwood Mac Dreams Rumours',                  title: 'Dreams',                     artist: 'Fleetwood Mac',      album: 'Rumours' },
     { query: 'Daft Punk Instant Crush Random Access',         title: 'Instant Crush',              artist: 'Daft Punk',          album: 'Random Access Memories' },
     { query: 'Bon Jovi Livin on a Prayer Slippery When Wet',  title: "Livin' On A Prayer",         artist: 'Bon Jovi',           album: 'Slippery When Wet' },
+    { query: 'Taylor Swift The Fate of Ophelia Showgirl',     title: 'The Fate of Ophelia',        artist: 'Taylor Swift',       album: 'The Life of a Showgirl' },
     { query: 'Billie Eilish BIRDS OF A FEATHER',              title: 'BIRDS OF A FEATHER',         artist: 'Billie Eilish',      album: 'HIT ME HARD AND SOFT' },
     { query: 'Tyler The Creator EARFQUAKE IGOR',              title: 'EARFQUAKE',                  artist: 'Tyler, The Creator', album: 'IGOR' },
     { query: 'Fred again ten days places to be',              title: 'places to be',               artist: 'Fred again..',       album: 'ten days' },
@@ -2703,8 +3284,11 @@
       previewUrl: raw.previewUrl || '', releaseYear: raw.releaseYear || '',
       releaseDate: raw.releaseDate || '', genre: raw.genre || '',
       trackCount: raw.trackCount || 0, durationHint: raw.durationHint || 0,
+      collectionId: raw.collectionId || 0,
+      tracklist: Array.isArray(raw.tracklist) ? raw.tracklist : [],
       mbChecked: Boolean(raw.mbChecked), mbCatno: raw.mbCatno || '', mbLabel: raw.mbLabel || '',
       mbMediumUrl: raw.mbMediumUrl || '', mbBackUrl: raw.mbBackUrl || '', mbSpineUrl: raw.mbSpineUrl || '',
+      mbInsertUrl: raw.mbInsertUrl || '',
     };
   }
 
@@ -2742,6 +3326,7 @@
         artwork: track.artwork || ex.artwork, ytId: track.ytId || ex.ytId, previewUrl: track.previewUrl || ex.previewUrl,
         album: track.album || ex.album, releaseDate: track.releaseDate || ex.releaseDate, releaseYear: track.releaseYear || ex.releaseYear,
         genre: track.genre || ex.genre, trackCount: track.trackCount || ex.trackCount,
+        collectionId: track.collectionId || ex.collectionId || 0,
       });
       saveLibrary(); enqueueRealVinylLookup(ex, true); return ex;
     }
@@ -2760,22 +3345,24 @@
     return { cleanTitle: t || title, cleanArtist: (a && a.toLowerCase() !== 'youtube') ? a : '' };
   }
 
-  async function fetchItunesMeta(title, artist, extraQuery = '') {
+  async function fetchItunesMeta(title, artist, extraQuery = '', preferredAlbum = '') {
     const { cleanTitle, cleanArtist } = cleanForMeta(title, artist);
     const q = extraQuery || `${cleanArtist} ${cleanTitle}`.trim();
     if (!q) return null;
-    const key = 'it:' + q.toLowerCase();
+    const key = 'it:' + q.toLowerCase() + (preferredAlbum ? '|' + preferredAlbum.toLowerCase() : '');
     if (state.coverCache[key]) return state.coverCache[key];
     try {
       const ctrl = new AbortController(); const timer = setTimeout(() => ctrl.abort(), 5500);
-      const res = await fetch(`https://itunes.apple.com/search?term=${encodeURIComponent(q)}&media=music&entity=song&limit=6`, { signal: ctrl.signal });
+      const res = await fetch(`https://itunes.apple.com/search?term=${encodeURIComponent(q)}&media=music&entity=song&limit=10`, { signal: ctrl.signal });
       clearTimeout(timer); if (!res.ok) return null;
       const data = await res.json(); const results = (data && data.results) || [];
       if (!results.length) return null;
       let best = results[0];
       if (cleanArtist) {
-        const lowA = cleanArtist.toLowerCase(), lowT = cleanTitle.toLowerCase();
-        best = results.find(r => String(r.artistName || '').toLowerCase().includes(lowA) && String(r.trackName || '').toLowerCase().includes(lowT))
+        const lowA = cleanArtist.toLowerCase(), lowT = cleanTitle.toLowerCase(), lowAlb = preferredAlbum.toLowerCase();
+        best = (lowAlb && results.find(r => String(r.artistName || '').toLowerCase().includes(lowA) && String(r.trackName || '').toLowerCase().includes(lowT) && String(r.collectionName || '').toLowerCase() === lowAlb))
+            || results.find(r => String(r.artistName || '').toLowerCase().includes(lowA) && String(r.trackName || '').toLowerCase().includes(lowT) && !/\b(encore|deluxe|karaoke|instrumental|commentary)\b/i.test(r.collectionName || ''))
+            || results.find(r => String(r.artistName || '').toLowerCase().includes(lowA) && String(r.trackName || '').toLowerCase().includes(lowT))
             || results.find(r => String(r.artistName || '').toLowerCase().includes(lowA)) || results[0];
       }
       const art = best.artworkUrl100 || best.artworkUrl60 || '';
@@ -2785,6 +3372,7 @@
       const info = {
         artwork: art ? art.replace(/\/\d+x\d+bb\./, '/600x600bb.') : '',
         album: best.collectionName || '', title: best.trackName || title, artist: best.artistName || artist,
+        collectionId: best.collectionId || 0,
         releaseYear: year, releaseDate: date, genre: best.primaryGenreName || '',
         trackCount: best.trackCount || 0, previewUrl: best.previewUrl || '',
         durationHint: best.trackTimeMillis ? Math.round(best.trackTimeMillis / 1000) : 0,
@@ -2805,6 +3393,7 @@
         if (r.releaseDate) { try { date = new Date(r.releaseDate).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }).toUpperCase(); } catch (e) {} }
         return makeTrack({
           title: r.trackName || 'Untitled', artist: r.artistName || 'Unknown', album: r.collectionName || '',
+          collectionId: r.collectionId || 0,
           isOfficial: true, artwork: (r.artworkUrl100 || '').replace(/\/\d+x\d+bb\./, '/600x600bb.'),
           previewUrl: r.previewUrl || '', releaseYear: year, releaseDate: date,
           genre: r.primaryGenreName || '', trackCount: r.trackCount || 0,
@@ -2816,12 +3405,13 @@
 
   async function upgradeMeta(track, silent = false) {
     if (!track) return;
-    const needArt = isYtFallbackArt(track.artwork), needFacts = !track.releaseYear || !track.previewUrl;
+    const needArt = isYtFallbackArt(track.artwork), needFacts = !track.releaseYear || !track.previewUrl || !track.collectionId;
     if (!needArt && !needFacts) return;
     const info = await fetchItunesMeta(track.title, track.artist);
     if (!info) return;
     if (needArt && info.artwork) track.artwork = info.artwork;
     if (info.album && !track.album) track.album = info.album;
+    if (info.collectionId && !track.collectionId) track.collectionId = info.collectionId;
     if (info.releaseYear) track.releaseYear = info.releaseYear;
     if (info.releaseDate) track.releaseDate = info.releaseDate;
     if (info.genre && !track.genre) track.genre = info.genre;
@@ -2829,13 +3419,14 @@
     if (info.previewUrl && !track.previewUrl) track.previewUrl = info.previewUrl;
     [state.library, state.queue, state.searchResults].forEach(list => {
       const m = list.find(t => t && t.uid === track.uid);
-      if (m) Object.assign(m, { artwork: track.artwork, album: track.album, releaseYear: track.releaseYear, releaseDate: track.releaseDate, genre: track.genre, trackCount: track.trackCount, previewUrl: track.previewUrl });
+      if (m) Object.assign(m, { artwork: track.artwork, album: track.album, collectionId: track.collectionId, releaseYear: track.releaseYear, releaseDate: track.releaseDate, genre: track.genre, trackCount: track.trackCount, previewUrl: track.previewUrl });
     });
     saveLibrary();
     document.querySelectorAll(`img[data-uid="${CSS.escape(track.uid)}"]`).forEach(img => { img.src = track.artwork; img.classList.remove('crop'); });
     const active = activeTrackForVisual();
     if (active && active.uid === track.uid) {
       applyVinylTextures(track, true);
+      applyInsertTextures(track, true);
       if (!silent) { updateMediaMeta(track); if (state.view === 'detail') paintDetailMeta(); if (state.view === 'player') paintPlayer(); }
     }
   }
@@ -3153,24 +3744,56 @@
     });
 
     const centerSlotIdx = Math.floor(MAX_COVER_SLOTS / 2);
-    if (name === 'detail' && prev === 'shelf' && GL.ready && GL.sleeves[centerSlotIdx]) {
-      const s = GL.sleeves[centerSlotIdx].group;
-      GL.detailSleevePose.x = s.position.x; GL.detailSleevePose.y = s.position.y; GL.detailSleevePose.z = s.position.z;
-      GL.detailSleevePose.rx = s.rotation.x; GL.detailSleevePose.ry = s.rotation.y; GL.detailSleevePose.scale = s.scale.x;
-      GL.pullOutProgress = 0.0;
+    if (name === 'detail') {
+      setInspectMode('front', true);
+      if (prev === 'shelf' && GL.ready && GL.sleeves[centerSlotIdx]) {
+        const s = GL.sleeves[centerSlotIdx].group;
+        GL.detailSleevePose.x = s.position.x; GL.detailSleevePose.y = s.position.y; GL.detailSleevePose.z = s.position.z;
+        GL.detailSleevePose.rx = s.rotation.x; GL.detailSleevePose.ry = s.rotation.y; GL.detailSleevePose.baseRy = s.rotation.y;
+        GL.detailSleevePose.scale = s.scale.x;
+        GL.pullOutProgress = 0.0;
+      }
     }
 
     const active = activeTrackForVisual();
-    if (active) { applyVinylTextures(active); updateAmbientGlow(active); enqueueRealVinylLookup(active, true); }
+    if (active) {
+      applyVinylTextures(active);
+      applyInsertTextures(active);
+      enqueueRealVinylLookup(active, true);
+    }
     updateMiniDock(); syncOverlay();
   }
 
-  function updateAmbientGlow(track) {
-    const spec = resolveVinylSpec(track);
-    const col = (spec.style === 'black' || spec.style === 'water') ? getTrackPalette(track).primary : spec.primary;
-    const { r, g, b } = hexToRgb(col);
-    document.documentElement.style.setProperty('--album-glow', `rgba(${r}, ${g}, ${b}, 0.20)`);
+  function updateAmbientGlow() {
+    // Removed artificial circular eclipse halo on shelf per design direction for natural gallery lighting.
   }
+
+  window.setInspectMode = function (mode, instant = false) {
+    const valid = (mode === 'back' || mode === 'inside') ? mode : 'front';
+    GL.inspectMode = valid;
+    ['Front', 'Back', 'Inside'].forEach(k => {
+      const btn = $('dtMode' + k);
+      if (btn) btn.classList.toggle('active', k.toLowerCase() === valid);
+    });
+    if (valid === 'front') {
+      GL.orbitTargetY = 0;
+      GL.orbitTargetX = 0;
+    } else if (valid === 'back') {
+      GL.orbitTargetY = Math.PI;
+      GL.orbitTargetX = 0;
+    } else if (valid === 'inside') {
+      GL.orbitTargetY = -0.10;
+      GL.orbitTargetX = 0.02;
+    }
+    if (instant) {
+      GL.orbitY = GL.orbitTargetY;
+      GL.orbitX = GL.orbitTargetX;
+      GL.insertSlide = valid === 'inside' ? 1.0 : 0.0;
+    }
+    const t = selectedTrack();
+    if (t && valid === 'inside') { applyInsertTextures(t); fetchAlbumTracklist(t); }
+    if (t && valid === 'back') fetchAlbumTracklist(t);
+  };
 
   window.backToShelf = function () { showView('shelf'); renderShelfUI(); };
   window.openDetail = function () {
@@ -3333,7 +3956,7 @@
     bdPhoto.style.transform = 'translate3d(0, 0, 0) scale(1.18)';
 
     $('dtHeadTitle').textContent = displayAlbumName(t.album) || t.title;
-    paintDetailMeta(); paintDetailPressingUI(); applyVinylTextures(t);
+    paintDetailMeta(); paintDetailPressingUI(); applyVinylTextures(t); applyInsertTextures(t);
 
     $('dtAlbumDesc').innerHTML = `<div class="dt-skeleton" style="width:94%"></div><div class="dt-skeleton" style="width:98%"></div><div class="dt-skeleton" style="width:72%"></div>`;
     $('dtArtistDesc').innerHTML = `<div class="dt-skeleton" style="width:88%"></div><div class="dt-skeleton" style="width:92%"></div>`;
@@ -3341,6 +3964,7 @@
 
     upgradeMeta(t, false);
     enqueueRealVinylLookup(t, true);
+    fetchAlbumTracklist(t);
     loadDescriptions(t);
   }
 
@@ -3359,7 +3983,9 @@
     $('dtLikeTop').classList.toggle('liked', liked); $('dtLikeTop').innerHTML = liked ? HEART_FILL_SVG : HEART_SVG;
 
     const spec = resolveVinylSpec(t);
-    const facts = [['Pressing', spec.label], ['Format', spec.style === 'water' ? '12" Liquid-Filled LP' : '33⅓ RPM · 12" LP (180g)']];
+    const fmt = spec.style === 'water' ? '12" Liquid-Filled LP'
+              : (spec.style === 'glitter' ? '12" Translucent Glitter LP' : '33⅓ RPM · 12" LP (180g)');
+    const facts = [['Pressing', spec.label], ['Format', fmt]];
     if (spec.recordLabel) facts.push(['Label', spec.recordLabel]);
     if (spec.catno) facts.push(['Catalog No.', spec.catno]);
     if (t.releaseDate || t.releaseYear) facts.push(['Released', t.releaseDate || t.releaseYear]);
@@ -3371,19 +3997,24 @@
   function paintDetailPressingUI() {
     const t = selectedTrack(); if (!t) return;
     const activeSpec = resolveVinylSpec(t);
-    const real = findRealPressing(t);
     const pal = getTrackPalette(t);
 
-    $('dtPressingLabel').textContent = activeSpec.label.toUpperCase();
+    const catSuffix = activeSpec.catno ? ` · ${activeSpec.catno}` : '';
+    $('dtPressingLabel').textContent = `${activeSpec.label}${catSuffix}`.toUpperCase();
     $('dtSwatch').style.background = swatchStyleFor(activeSpec);
+
+    // Authentic physical ownership: HIDE customizer whenever a real-life pressing or archival disc scan exists!
+    // ONLY reveal custom pressing options as a fallback when no real-world vinyl pressing/scan was found.
+    const customSec = $('dtCustomSec');
+    if (customSec) customSec.classList.toggle('hidden', !activeSpec.canCustomize);
+    if (!activeSpec.canCustomize) return;
 
     $('dtPressingStrip').innerHTML = CUSTOM_MODES.map(m => {
       const isOrig = m.id === 'original';
-      const origLabel = real ? `${real.short} (Original)` : (t.mbMediumUrl ? 'Real Vinyl Scan' : 'Original Pressing');
-      const label = isOrig ? origLabel : m.short;
+      const label = isOrig ? 'Original 180g Black' : m.short;
       const previewSpec = isOrig
-        ? resolveVinylSpec({ ...t, uid: '__orig_preview__' })
-        : { style: m.id, primary: m.id === 'water' ? '#c9d8dc' : (real ? real.primary : pal.primary), secondary: real ? real.secondary : pal.secondary, accent: real ? real.accent : pal.accent };
+        ? { style: 'black', primary: '#0c0c0f', secondary: pal.primary, accent: '#070709' }
+        : { style: m.id, primary: m.id === 'water' ? '#c9d8dc' : pal.primary, secondary: pal.secondary, accent: pal.accent };
       return `<button class="pressing-pill ${m.id === activeSpec.modeId ? 'active' : ''}" onclick="setPressingCurrent('${m.id}')">
         <span class="pressing-dot" style="background:${swatchStyleFor(previewSpec)};"></span>
         <span>${escHtml(label)}</span>
@@ -3393,16 +4024,19 @@
 
   window.setPressingCurrent = function (modeId) {
     const t = selectedTrack(); if (!t) return;
+    if (!resolveVinylSpec(t).canCustomize) return;
     if (modeId === 'original') delete state.pressings[t.uid];
     else state.pressings[t.uid] = modeId;
     savePressings();
     GL.reinsertAnim = 1.0;
     applyVinylTextures(t, true);
-    paintDetailPressingUI(); paintDetailMeta(); updateShelfMeta(); updateAmbientGlow(t);
+    applyInsertTextures(t, true);
+    paintDetailPressingUI(); paintDetailMeta(); updateShelfMeta();
     toast(`Swapped to ${resolveVinylSpec(t).label}`);
   };
   window.cyclePressingCurrent = function () {
     const t = selectedTrack(); if (!t) return;
+    if (!resolveVinylSpec(t).canCustomize) return;
     const cur = resolveVinylSpec(t).modeId;
     const idx = CUSTOM_MODES.findIndex(m => m.id === cur);
     setPressingCurrent(CUSTOM_MODES[(idx + 1) % CUSTOM_MODES.length].id);
@@ -3450,14 +4084,36 @@
     }, { passive: true });
 
     const slot = $('dtPreviewSlot');
-    let inspecting = false, sx = 0, sy = 0;
-    slot.addEventListener('pointerdown', e => { inspecting = true; sx = e.clientX; sy = e.clientY; slot.classList.add('tilting'); try { slot.setPointerCapture(e.pointerId); } catch (err) {} });
+    let inspecting = false, sx = 0, sy = 0, startOrbitY = 0, startOrbitX = 0;
+    slot.addEventListener('pointerdown', e => {
+      inspecting = true; sx = e.clientX; sy = e.clientY;
+      startOrbitY = GL.orbitTargetY; startOrbitX = GL.orbitTargetX;
+      GL.tiltTargetX = 0; GL.tiltTargetY = 0;
+      slot.classList.add('tilting');
+      try { slot.setPointerCapture(e.pointerId); } catch (err) {}
+    });
     slot.addEventListener('pointermove', e => {
       if (state.view !== 'detail') return;
-      if (inspecting) { GL.tiltTargetY = clamp((e.clientX - sx) / 130, -1, 1) * 1.15; GL.tiltTargetX = clamp((e.clientY - sy) / 130, -1, 1) * 0.95; }
-      else { const r = slot.getBoundingClientRect(); GL.tiltTargetY = clamp((((e.clientX - r.left) / Math.max(1, r.width)) * 2 - 1) * 0.45, -0.5, 0.5); GL.tiltTargetX = clamp((((e.clientY - r.top) / Math.max(1, r.height)) * 2 - 1) * 0.38, -0.45, 0.45); }
+      if (inspecting) {
+        // Continuous 360° horizontal orbit around the Jacket + Inner Sleeve + Double-Sided Vinyl!
+        GL.orbitTargetY = startOrbitY + (e.clientX - sx) * 0.0115;
+        GL.orbitTargetX = clamp(startOrbitX + (e.clientY - sy) * 0.0055, -0.45, 0.45);
+        if (GL.inspectMode !== 'inside') {
+          const facingBack = Math.cos(GL.orbitTargetY) < 0;
+          const bf = $('dtModeFront'), bb = $('dtModeBack');
+          if (bf) bf.classList.toggle('active', !facingBack);
+          if (bb) bb.classList.toggle('active', facingBack);
+        }
+      } else {
+        const r = slot.getBoundingClientRect();
+        GL.tiltTargetY = clamp((((e.clientX - r.left) / Math.max(1, r.width)) * 2 - 1) * 0.35, -0.4, 0.4);
+        GL.tiltTargetX = clamp((((e.clientY - r.top) / Math.max(1, r.height)) * 2 - 1) * 0.28, -0.35, 0.35);
+      }
     });
-    const endInspect = () => { inspecting = false; slot.classList.remove('tilting'); GL.tiltTargetX = 0; GL.tiltTargetY = 0; };
+    const endInspect = () => {
+      inspecting = false; slot.classList.remove('tilting');
+      GL.tiltTargetX = 0; GL.tiltTargetY = 0;
+    };
     slot.addEventListener('pointerup', endInspect);
     slot.addEventListener('pointercancel', endInspect);
     slot.addEventListener('pointerleave', () => { if (!inspecting) { GL.tiltTargetX = 0; GL.tiltTargetY = 0; } });
@@ -3644,21 +4300,22 @@
 
   async function seedCrate() {
     state.library = STARTER_CRATE.map(item => makeTrack({ title: item.title, artist: item.artist, album: item.album, isOfficial: true }));
-    state.shelfIndex = 2; // Start on Bon Jovi — Slippery When Wet (Water-Filled Liquid Vinyl) right in the center!
+    state.shelfIndex = 3; // Start right on Taylor Swift — The Life of a Showgirl (with Bon Jovi Water-Filled & Billie Eilish right beside!)
     GL.shelfPos = state.shelfIndex; GL.shelfTarget = state.shelfIndex;
     renderShelfUI(); onFocusedShelfChanged();
 
     await Promise.all(STARTER_CRATE.map(async (item, idx) => {
-      const info = await fetchItunesMeta(item.title, item.artist, item.query);
+      const info = await fetchItunesMeta(item.title, item.artist, item.query, item.album);
       if (!info) return;
       const tr = state.library[idx]; if (!tr) return;
       Object.assign(tr, {
         artwork: info.artwork || tr.artwork, album: info.album || tr.album,
+        collectionId: info.collectionId || tr.collectionId || 0,
         releaseYear: info.releaseYear || tr.releaseYear, releaseDate: info.releaseDate || tr.releaseDate,
         genre: info.genre || tr.genre, trackCount: info.trackCount || tr.trackCount,
         previewUrl: info.previewUrl || tr.previewUrl, durationHint: info.durationHint || tr.durationHint,
       });
-      if (idx === state.shelfIndex) { updateShelfMeta(); applyVinylTextures(tr, true); if (state.view === 'detail') paintDetailMeta(); }
+      if (idx === state.shelfIndex) { updateShelfMeta(); applyVinylTextures(tr, true); applyInsertTextures(tr, true); if (state.view === 'detail') paintDetailMeta(); }
     }));
     saveLibrary(); localStorage.setItem(KEYS.seeded, '1');
     // Background-enrich any records needing MusicBrainz real scans/catalog codes
