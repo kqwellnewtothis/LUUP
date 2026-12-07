@@ -41,9 +41,10 @@
     #ytAudioHost.unlock-overlay { pointer-events:auto; z-index:90; }
     #ytPlayerMount, #ytPlayerMount iframe { width:100% !important; height:100% !important; border:0; }
 
-    /* Shared 3D canvas sits above the page background, below the UI chrome.
-       Each view positions a DOM "slot" and the renderer draws the vinyl there. */
-    #gl { position:fixed; inset:0; z-index:5; pointer-events:none; }
+    /* Shared 3D canvas. It renders above the view backdrops. On Select it sits
+       just under the cover (z via --gl-z) so the disc peeks from behind; on the
+       player it sits above. pointer-events stay off so UI is clickable. */
+    #gl { position:fixed; inset:0; z-index:var(--gl-z, 35); pointer-events:none; }
 
     #stage { position:relative; z-index:10; width:100%; height:100%; display:flex; flex-direction:column;
       padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px); overflow:hidden;
@@ -62,19 +63,30 @@
     .view { position:absolute; inset:0; display:flex; flex-direction:column; opacity:1; transition:opacity .45s var(--ease-glide); }
     .view.hide { opacity:0; pointer-events:none; }
 
-    /* ========================= 1 · SHELF (upright spines) ================= */
+    /* ================= 1 · SHELF (Cover Flow of album covers) ============= */
     #shelfView { z-index:10; }
-    .shelf-stage { flex:1; min-height:0; position:relative; overflow:hidden; display:flex; align-items:center; }
-    .shelf-track { display:flex; align-items:flex-end; height:72%; padding:0 calc(50% - 26px); will-change:transform; transition:transform .5s var(--ease-mech); }
-    /* each record filed as a spine; the focused one lifts slightly */
-    .spine { position:relative; flex:0 0 auto; width:16px; height:100%; margin:0 1px; cursor:pointer; border-radius:1px 2px 2px 1px;
-      box-shadow: 2px 0 4px rgba(0,0,0,0.5), inset -2px 0 3px rgba(0,0,0,0.4), inset 1px 0 0 rgba(255,255,255,0.08);
-      transition: transform .4s var(--ease-mech), width .4s var(--ease-mech), filter .4s var(--ease-glide), box-shadow .3s; }
-    .spine-label { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; overflow:hidden; border-radius:inherit; }
-    .spine-label span { font-family:var(--font-cond); font-weight:700; font-size:9px; letter-spacing:0.02em; white-space:nowrap; transform:rotate(90deg); transform-origin:center; color:rgba(255,255,255,0.78); text-shadow:0 1px 2px rgba(0,0,0,0.7); max-width:62px; overflow:hidden; text-overflow:ellipsis; }
-    .spine.focused { width:46px; transform:translateY(-16px); filter:brightness(1.12); box-shadow:4px 0 12px rgba(0,0,0,0.6), -4px 0 12px rgba(0,0,0,0.5), inset 1px 0 0 rgba(255,255,255,0.14); z-index:5; }
-    .spine.focused .spine-label { align-items:flex-start; padding-top:6px; }
-    .spine.focused .spine-label span { transform:none; font-size:8.5px; white-space:normal; text-align:center; line-height:1.15; max-width:40px; max-height:88%; }
+    .shelf-stage { flex:1; min-height:0; position:relative; overflow:hidden; perspective:1200px; perspective-origin:50% 46%; touch-action:pan-y; }
+    .cf-rail { position:absolute; inset:0; transform-style:preserve-3d; }
+    /* each album is a face-on cover that fans back at the sides, with reflection */
+    .cf-cover { position:absolute; top:50%; left:50%; width:var(--cf); height:var(--cf);
+      margin-left:calc(var(--cf) / -2); margin-top:calc(var(--cf) / -2);
+      cursor:pointer; -webkit-backface-visibility:hidden; backface-visibility:hidden;
+      transition: transform .5s var(--ease-mech), opacity .4s var(--ease-glide), filter .45s var(--ease-glide);
+      will-change:transform, opacity; }
+    :root { --cf: clamp(170px, 50vw, 290px); }
+    .cf-art { position:relative; width:100%; height:100%; border-radius:3px; overflow:hidden; background:#0a0a0a;
+      box-shadow: 0 1px 0 rgba(255,255,255,0.08) inset, 0 22px 48px rgba(0,0,0,0.6), 0 8px 18px rgba(0,0,0,0.5); }
+    .cf-art img { width:100%; height:100%; object-fit:cover; display:block; }
+    .cf-art::after { content:""; position:absolute; inset:0; pointer-events:none; background:linear-gradient(115deg, rgba(255,255,255,0.16) 0%, rgba(255,255,255,0) 30%); }
+    .cf-dim { position:absolute; inset:0; background:#000; pointer-events:none; border-radius:3px; transition:opacity .45s var(--ease-glide); }
+    /* mirror reflection beneath each cover */
+    .cf-refl { position:absolute; top:calc(100% + 3px); left:0; width:100%; height:46%; overflow:hidden; border-radius:3px 3px 0 0; pointer-events:none;
+      -webkit-mask-image:linear-gradient(to bottom, rgba(0,0,0,0.42) 0%, rgba(0,0,0,0.06) 60%, transparent 92%);
+      mask-image:linear-gradient(to bottom, rgba(0,0,0,0.42) 0%, rgba(0,0,0,0.06) 60%, transparent 92%); }
+    .cf-refl-inner { position:absolute; top:0; left:0; width:100%; height:217%; border-radius:3px; overflow:hidden; transform:scaleY(-1); transform-origin:center; }
+    .cf-refl-inner img { width:100%; height:100%; object-fit:cover; display:block; }
+    /* the pull-out: focused cover lifts toward the viewer; pop handled by a class */
+    .cf-cover.pulling { transition: transform .55s var(--ease-glide), opacity .4s; }
     .shelf-meta { flex-shrink:0; text-align:center; padding:6px 24px 10px; min-height:74px; }
     .shelf-title { font-family:var(--font-display); font-weight:800; font-size:clamp(19px,5.4vw,27px); line-height:1.05; letter-spacing:-0.01em; max-width:92%; margin:0 auto; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; text-transform:uppercase; }
     .shelf-artist { font-size:12px; font-weight:600; letter-spacing:0.1em; text-transform:uppercase; color:var(--ink-3); margin-top:7px; }
@@ -105,6 +117,11 @@
     .dt-hero-img { position:absolute; inset:0; background-size:cover; background-position:center top; z-index:0; }
     .dt-hero-img::after { content:""; position:absolute; inset:0; background:linear-gradient(180deg, rgba(8,8,10,0.15) 0%, rgba(8,8,10,0) 30%, rgba(8,8,10,0.5) 62%, var(--bg) 100%); }
     .dt-hero-head { position:absolute; top:0; left:0; right:0; z-index:30; height:56px; display:flex; align-items:center; justify-content:space-between; padding:0 16px; background:linear-gradient(180deg, rgba(8,8,10,0.55), rgba(8,8,10,0)); }
+    .dt-preview { position:relative; z-index:20; width:clamp(130px,34vw,172px); aspect-ratio:1; margin-bottom:18px; }
+    .dt-preview .dt-disc-slot { position:absolute; inset:0; z-index:1; }
+    .dt-preview .dt-cover { position:absolute; inset:0; border-radius:4px; overflow:hidden; z-index:2; box-shadow:0 18px 38px rgba(0,0,0,0.6), 0 6px 14px rgba(0,0,0,0.5); }
+    .dt-preview .dt-cover img { width:100%; height:100%; object-fit:cover; display:block; }
+    .dt-preview .dt-cover::after { content:""; position:absolute; inset:0; background:linear-gradient(115deg, rgba(255,255,255,0.18) 0%, rgba(255,255,255,0) 30%); }
     .dt-hero-text { position:relative; z-index:20; }
     .dt-artist-name { font-family:var(--font-display); font-weight:900; font-size:clamp(30px,9vw,52px); line-height:0.98; letter-spacing:-0.02em; text-shadow:0 2px 20px rgba(0,0,0,0.6); }
     .dt-track-name { font-family:var(--font-cond); font-weight:600; font-size:clamp(14px,3.8vw,18px); color:rgba(255,255,255,0.82); margin-top:10px; }
@@ -212,7 +229,7 @@
           <button class="icon-btn" id="addBtn" title="Add records" onclick="openAddSheet()" aria-label="Add records"></button>
         </div>
       </header>
-      <div class="shelf-stage" id="shelfStage"><div class="shelf-track" id="shelfTrack"></div></div>
+      <div class="shelf-stage" id="shelfStage"><div class="cf-rail" id="cfRail"></div></div>
       <div class="shelf-meta">
         <div class="shelf-title" id="shelfTitle">—</div>
         <div class="shelf-artist" id="shelfArtist"></div>
@@ -255,6 +272,7 @@
               <button class="icon-btn glass" onclick="confirmRemoveCurrent()" title="Remove" aria-label="Remove"><span class="ico"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6M10 11v6M14 11v6M9 6V4h6v2"/></svg></span></button>
             </div>
           </div>
+          <div class="dt-preview" id="dtPreview"><div class="dt-disc-slot" id="dtDiscSlot"></div><div class="dt-cover" id="dtCover"></div></div>
           <div class="dt-hero-text">
             <div class="dt-artist-name" id="dtArtistName">—</div>
             <div class="dt-track-name" id="dtTrackName"></div>
@@ -567,15 +585,20 @@
     const v = state.view;
     if (v==='select') {
       const slot = $('selDiscSlot');
-      // disc offset to the right so it peeks out from behind the cover
-      const o = poseForSlot(slot, { offsetXpx: slot.getBoundingClientRect().width*0.42, rx:-0.35, fill:0.96 });
+      // face-on disc pulled out to the right of the cover (most of it clear of
+      // the cover, so it reads as a record slid half-out of the sleeve)
+      const o = poseForSlot(slot, { offsetXpx: slot.getBoundingClientRect().width*0.52, rx:-0.06, fill:0.98 });
       GL.target = o; GL.spinning=false;
     } else if (v==='player') {
       const slot = $('plDeckSlot');
       const o = poseForSlot(slot, { rx:-0.32, fill:0.98 });
       GL.target = o; GL.spinning=true;
+    } else if (v==='detail') {
+      const slot = $('dtDiscSlot');
+      const o = poseForSlot(slot, { offsetXpx: slot.getBoundingClientRect().width*0.5, rx:-0.06, fill:0.96 });
+      GL.target = o; GL.spinning=false;
     } else {
-      // hidden offscreen for shelf/detail (those use the artist photo / spines)
+      // shelf uses CSS cover flow; park the disc offscreen
       GL.target = { x:0, y:-20, z:0, scale:0.6, rx:-0.5, ry:0 }; GL.spinning=false;
     }
   }
@@ -762,47 +785,73 @@
   window.backToShelf=function(){ showView('shelf'); };
   window.backToSelect=function(){ showView('select'); paintSelect(); };
   window.backFromPlayer=function(){ showView('detail'); paintDetail(); };
-  function gotoSelect(){ showView('select'); paintSelect(); }
+  function gotoSelect(){
+    showView('select'); paintSelect();
+    // pop the vinyl out from behind the cover: start it hidden/centered small,
+    // then updateGLTarget (next frame, via showView) animates it out face-on.
+    if (GL.ready) {
+      const slot=$('selDiscSlot');
+      if (slot){ const behind=poseForSlot(slot,{ offsetXpx:0, rx:-0.08, fill:0.7 }); GL.pose.x=behind.x; GL.pose.y=behind.y; GL.pose.z=behind.z-0.3; GL.pose.scale=behind.scale*0.82; GL.pose.rx=-0.08; GL.pose.ry=0; }
+    }
+  }
   function gotoDetail(){ showView('detail'); const sc=$('dtScroll'); if(sc) sc.scrollTop=0; paintDetail(); }
   function gotoPlayer(){ showView('player'); paintPlayer(); }
   window.openDetailFromSelect=function(){ gotoDetail(); };
   window.playFromSelect=function(){ const t=selectedTrack(); if(!t) return; const i=state.library.findIndex(x=>x.uid===t.uid); playQueue(state.library.slice(), Math.max(0,i)); };
   window.playFromDetail=function(){ const t=selectedTrack(); if(!t) return; const i=state.library.findIndex(x=>x.uid===t.uid); playQueue(state.library.slice(), Math.max(0,i)); };
 
-  /* ========================= 1 · SHELF (spines) ========================= */
+  /* ================= 1 · SHELF (Cover Flow of album covers) ============= */
+  function cfStyle(diff){
+    const abs=Math.abs(diff);
+    if(abs>4){ const side=diff<0?-1:1; return { tf:`translate3d(${side*420}px,0,-620px) rotateY(${side*-66}deg) scale(0.7)`, op:0, z:1, dim:0.65, pe:'none' }; }
+    if(diff===0) return { tf:'translate3d(0,0,140px) rotateY(0deg) scale(1)', op:1, z:60, dim:0, pe:'auto' };
+    const sign=diff<0?-1:1, a=abs;
+    const tx=sign*(132+(a-1)*58);        // fan outward
+    const tz=-60-(a-1)*58;               // recede back
+    const ry=sign*-62;                   // angle the side covers
+    const scale=Math.max(0.74,0.94-(a-1)*0.05);
+    const op=Math.max(0.3,1-a*0.2);
+    return { tf:`translate3d(${tx}px,0,${tz}px) rotateY(${ry}deg) scale(${scale})`, op, z:60-a, dim:Math.min(0.5,a*0.16), pe:'auto' };
+  }
   function renderShelf(){
-    const track=$('shelfTrack'); const stage=$('shelfStage'); if(!track||!stage) return;
+    const stage=$('shelfStage'); if(!stage) return;
     if(state.library.length===0){ stage.innerHTML=`<div class="empty"><div style="font-family:var(--font-display); font-weight:800; font-size:26px; color:var(--ink-2); text-transform:uppercase;">Empty crate</div><div style="font-size:13px; color:var(--ink-3); max-width:280px; line-height:1.6;">Add a record from YouTube to start your collection.</div><button class="btn-primary" onclick="openAddSheet()"><span class="ico">${ADD_SVG}</span> Add a record</button></div>`; $('shelfTitle').textContent=''; $('shelfArtist').textContent=''; $('shelfHint').style.display='none'; return; }
-    if(!$('shelfTrack')) stage.innerHTML='<div class="shelf-track" id="shelfTrack"></div>';
-    const rail=$('shelfTrack'); $('shelfHint').style.display='';
+    if(!$('cfRail')) stage.innerHTML='<div class="cf-rail" id="cfRail"></div>';
+    const rail=$('cfRail'); $('shelfHint').style.display='';
     state.shelfIndex=Math.max(0,Math.min(state.library.length-1,state.shelfIndex));
-    rail.innerHTML=state.library.map((t,idx)=>{ const art=vinylArt(t); const spineColor=`linear-gradient(90deg, ${shade(art.color,-40)} 0%, ${art.color} 45%, ${shade(art.color,-55)} 100%)`;
-      return `<div class="spine ${idx===state.shelfIndex?'focused':''}" data-idx="${idx}" style="background:${spineColor};"><div class="spine-label"><span>${escHtml((t.artist||'')+' — '+(t.title||''))}</span></div></div>`;
+    rail.innerHTML=state.library.map((t,idx)=>{ const s=cfStyle(idx-state.shelfIndex); const crop=isYtFallbackArt(t.artwork)?'class="crop"':'';
+      return `<div class="cf-cover" data-idx="${idx}" style="transform:${s.tf}; opacity:${s.op}; z-index:${s.z}; pointer-events:${s.pe};">
+          <div class="cf-art"><img data-uid="${escAttr(t.uid)}" src="${escAttr(t.artwork)}" alt="" ${crop} /><div class="cf-dim" style="opacity:${s.dim};"></div></div>
+          <div class="cf-refl"><div class="cf-refl-inner"><img data-uid="${escAttr(t.uid)}" src="${escAttr(t.artwork)}" alt="" ${crop} /></div></div>
+        </div>`;
     }).join('');
     const cur=state.library[state.shelfIndex]; $('shelfTitle').textContent=cur.title; $('shelfArtist').textContent=cur.artist;
-    centerShelf(); updateShuffleBtn();
+    updateShuffleBtn();
   }
-  function centerShelf(){
-    const rail=$('shelfTrack'); if(!rail) return;
-    const focused=rail.querySelector('.spine.focused'); if(!focused) return;
-    // translate the track so the focused spine is centered
-    const stageW=$('shelfStage').clientWidth;
-    const fLeft=focused.offsetLeft, fW=focused.offsetWidth;
-    const shift = stageW/2 - (fLeft + fW/2);
-    rail.style.transform=`translateX(${shift}px)`;
+  function repositionShelf(){
+    const rail=$('cfRail'); if(!rail) return;
+    rail.querySelectorAll('.cf-cover').forEach(card=>{ const idx=Number(card.getAttribute('data-idx')); const s=cfStyle(idx-state.shelfIndex); card.style.transform=s.tf; card.style.opacity=String(s.op); card.style.zIndex=String(s.z); card.style.pointerEvents=s.pe; const dim=card.querySelector('.cf-dim'); if(dim) dim.style.opacity=String(s.dim); });
+    const cur=state.library[state.shelfIndex]; if(cur){ $('shelfTitle').textContent=cur.title; $('shelfArtist').textContent=cur.artist; }
   }
-  window.stepShelf=function(delta){ if(!state.library.length) return; const n=Math.max(0,Math.min(state.library.length-1,state.shelfIndex+delta)); if(n!==state.shelfIndex){ state.shelfIndex=n; refreshShelfFocus(); saveSession(); } };
-  function refreshShelfFocus(){ const rail=$('shelfTrack'); if(!rail) return; rail.querySelectorAll('.spine').forEach((s,i)=>s.classList.toggle('focused', i===state.shelfIndex)); const cur=state.library[state.shelfIndex]; if(cur){ $('shelfTitle').textContent=cur.title; $('shelfArtist').textContent=cur.artist; } centerShelf(); }
+  window.stepShelf=function(delta){ if(!state.library.length) return; const n=Math.max(0,Math.min(state.library.length-1,state.shelfIndex+delta)); if(n!==state.shelfIndex){ state.shelfIndex=n; repositionShelf(); saveSession(); } };
+
+  /* pick = pull the cover out toward the viewer, then hand off to Select,
+     where the 3D vinyl pops out from behind the face-on cover. */
+  function pullOutAndSelect(idx){
+    if(idx!==state.shelfIndex){ state.shelfIndex=idx; repositionShelf(); saveSession(); }
+    const rail=$('cfRail'); const card=rail&&rail.querySelector(`.cf-cover[data-idx="${idx}"]`);
+    if(card){ card.classList.add('pulling'); card.style.transform='translate3d(0,0,420px) rotateY(0deg) scale(1.05)'; card.style.opacity='0'; }
+    setTimeout(()=>{ gotoSelect(); if(card){ card.classList.remove('pulling'); } repositionShelf(); }, 380);
+  }
 
   function bindShelf(){
     const stage=$('shelfStage'); if(!stage) return; let sx=null,sy=null,moved=false,decided=false,horiz=false,downAt=0,downIdx=null;
-    const idxFromEvent=(e)=>{ const sp=e.target&&e.target.closest?e.target.closest('.spine'):null; return sp?Number(sp.getAttribute('data-idx')):null; };
+    const idxFromEvent=(e)=>{ const c=e.target&&e.target.closest?e.target.closest('.cf-cover'):null; return c?Number(c.getAttribute('data-idx')):null; };
     stage.addEventListener('pointerdown',(e)=>{ sx=e.clientX; sy=e.clientY; moved=false; decided=false; horiz=false; downAt=Date.now(); downIdx=idxFromEvent(e); });
-    stage.addEventListener('pointermove',(e)=>{ if(sx===null) return; const dx=e.clientX-sx, dy=e.clientY-sy; if(Math.abs(dx)>6||Math.abs(dy)>6) moved=true; if(!decided&&(Math.abs(dx)>6||Math.abs(dy)>6)){ decided=true; horiz=Math.abs(dx)>Math.abs(dy); } if(horiz&&Math.abs(dx)>40){ stepShelf(dx<0?1:-1); sx=e.clientX; } });
-    const end=()=>{ if(sx!==null&&!moved&&Date.now()-downAt<500){ if(downIdx!==null&&downIdx!==state.shelfIndex){ state.shelfIndex=downIdx; refreshShelfFocus(); saveSession(); } else { gotoSelect(); } } sx=null; };
+    stage.addEventListener('pointermove',(e)=>{ if(sx===null) return; const dx=e.clientX-sx, dy=e.clientY-sy; if(Math.abs(dx)>6||Math.abs(dy)>6) moved=true; if(!decided&&(Math.abs(dx)>6||Math.abs(dy)>6)){ decided=true; horiz=Math.abs(dx)>Math.abs(dy); } if(horiz&&Math.abs(dx)>44){ stepShelf(dx<0?1:-1); sx=e.clientX; } });
+    const end=()=>{ if(sx!==null&&!moved&&Date.now()-downAt<500){ if(downIdx!==null&&downIdx!==state.shelfIndex){ state.shelfIndex=downIdx; repositionShelf(); saveSession(); } else { pullOutAndSelect(state.shelfIndex); } } sx=null; };
     stage.addEventListener('pointerup',end); stage.addEventListener('pointercancel',()=>{ sx=null; });
     stage.addEventListener('wheel',(e)=>{ e.preventDefault(); stepShelf((e.deltaX||e.deltaY)>0?1:-1); },{passive:false});
-    window.addEventListener('resize',()=>{ centerShelf(); });
   }
 
   /* ========================= 2 · SELECTED =============================== */
@@ -831,6 +880,9 @@
   function paintDetail(){
     const t=selectedTrack(); if(!t) return;
     $('dtHeroImg').style.backgroundImage=`url("${t.artwork}")`;  // fallback until artist photo loads
+    const crop=isYtFallbackArt(t.artwork)?'class="crop"':'';
+    $('dtCover').innerHTML=`<img data-uid="${escAttr(t.uid)}" src="${escAttr(t.artwork)}" alt="" ${crop} />`;
+    applyVinylArt(t);
     paintDetailMeta();
     $('dtAlbumDesc').innerHTML=`<div class="dt-skeleton" style="width:92%"></div><div class="dt-skeleton" style="width:98%"></div><div class="dt-skeleton" style="width:76%"></div>`;
     $('dtArtistDesc').innerHTML=`<div class="dt-skeleton" style="width:88%"></div><div class="dt-skeleton" style="width:94%"></div>`;
