@@ -9,25 +9,31 @@ Audio streams from YouTube. The vinyl is rendered in real 3D (WebGL / Three.js).
 Inspired by physical crate-digging, the BeoSound 9000's precise linear motion,
 and [Plastic](https://myplastic.app)'s clean rendering of records as objects.
 
-## The four-screen flow
+## The three-screen flow
 
-1. **Shelf** — your collection filed as upright spines, viewed head-on like a
-   real record shelf. Drag to flip; tap a record to pull it.
-2. **Selected** — the chosen record, its colored 3D disc sliding half-out of the
-   sleeve. Play it, or open the details.
-3. **Detail** — a Spotify-style page: artist photo header fading into the page,
-   release facts, and artist + album descriptions, with a big play button.
-4. **Now Playing** — the 3D record spinning on the deck over a full-bleed blurred
-   album backdrop, with transport and scrubber.
+1. **Shelf** — a 3D Cover Flow arc of physical cardboard album jackets with
+   printed spines and glossy floor reflections. A hyperreal 3D vinyl peeks out
+   behind the centered cover right on the shelf. Drag or scroll to browse; tap
+   the focused cover to pull it off the shelf.
+2. **Detail** — a Spotify-inspired editorial page with a full-bleed faded
+   artist portrait backdrop and the prominent "pulling one out" 3D cover +
+   vinyl preview at the top (drag to tilt and inspect the grooves, or switch
+   between 8 vinyl pressing editions), plus release facts and Wikipedia liner
+   notes.
+3. **Now Playing** — the 3D record spinning at 33⅓ RPM on a minimalist
+   audiophile platter with a precision tonearm tracking the grooves, over a
+   blurred album-art backdrop with scrubber and transport controls.
 
 ## Features
 
-- **Real 3D vinyl (Three.js).** Each record is an actual 3D disc with depth,
-  grooves that catch the light, and the cover art mapped onto the center label.
-- **Procedural vinyl art.** Real pressing-variant imagery isn't available from any
-  API, so each album gets a deterministic, distinctive finish — solid,
-  translucent, splatter, color-split, or marble — in a vibrant hue. Consistent
-  per album, unique between albums. (Artistic rendering, not the actual pressing.)
+- **Hyperreal 3D vinyl (Three.js + custom GLSL).** Anisotropic concentric-groove
+  specular reflections (the signature twin bowtie sheen), distinct song track
+  bands and dead-wax, debossed paper center label with cover art, and soft
+  sleeve cast shadows.
+- **8 collectible & modern vinyl pressings.** Each album automatically extracts
+  its palette from the cover artwork and can be inspected or swapped across
+  Classic 180g Black, Galaxy Marble, Radial Splatter, Color-in-Color,
+  A/B Half-Split, Tri-Color Pinwheel, Translucent Crystal, and Picture Disc Art.
 - **Add from YouTube.** Search official studio audio (filters out music videos,
   live takes, covers, lyric videos) or paste any YouTube / YouTube Music link.
 - **Metadata & descriptions.** Release date, album, genre from the iTunes
