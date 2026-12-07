@@ -11,14 +11,14 @@ and [Plastic](https://myplastic.app)'s clean rendering of records as objects.
 
 ## The three-screen flow
 
-1. **Shelf** — a 3D Cover Flow arc of physical cardboard album jackets with
-   printed spines and glossy floor reflections. A hyperreal 3D vinyl peeks out
-   behind the centered cover right on the shelf. Drag or scroll to browse; tap
-   the focused cover to pull it off the shelf.
-2. **Detail** — a Spotify-inspired editorial page with a full-bleed faded
-   artist portrait backdrop and the prominent "pulling one out" 3D cover +
-   vinyl preview at the top (drag to tilt and inspect the grooves, or switch
-   between 8 vinyl pressing editions), plus release facts and Wikipedia liner
+1. **Shelf** — upright 3D cardboard album jackets viewed side-on like a real
+   record shelf, showing bold printed spines, fanned covers in perspective, and
+   3D floor reflections with zero overlap. Swipe or scroll to browse; tap a
+   record to pull it off the shelf.
+2. **Detail** — pulling a record rotates it 90° front-facing over a faded
+   full-bleed artist portrait backdrop and slides its unique, album-authentic 3D
+   vinyl out from behind the sleeve (drag to tilt and inspect the grooves, or
+   swap between pressing variants), alongside release facts and Wikipedia liner
    notes.
 3. **Now Playing** — the 3D record spinning at 33⅓ RPM on a minimalist
    audiophile platter with a precision tonearm tracking the grooves, over a
