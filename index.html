@@ -324,16 +324,19 @@
       display: flex; flex-direction: column; align-items: center; gap: 9px;
       margin-top: 12px; max-width: 94vw;
     }
+    .dt-view-row {
+      display: inline-flex; align-items: center; gap: 6px; max-width: 96vw;
+    }
     .dt-view-seg {
       display: inline-flex; align-items: center; gap: 2px;
       padding: 3px; border-radius: 999px;
       background: rgba(16, 16, 20, 0.80);
       border: 1px solid rgba(255, 255, 255, 0.12);
       backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
-      max-width: 94vw;
+      max-width: 84vw;
     }
     .dt-view-seg button {
-      height: 29px; padding: 0 12px; border-radius: 999px; border: 0;
+      height: 29px; padding: 0 11px; border-radius: 999px; border: 0;
       background: transparent; color: var(--ink-2);
       font-size: 11.5px; font-weight: 500; letter-spacing: 0.03em; white-space: nowrap;
       cursor: pointer; transition: background 0.18s, color 0.18s;
@@ -342,6 +345,16 @@
     .dt-view-seg button.active {
       background: var(--ink); color: #09090b; font-weight: 600;
     }
+    .dt-fs-btn {
+      width: 35px; height: 35px; border-radius: 999px; flex-shrink: 0;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: rgba(16, 16, 20, 0.80); color: var(--ink);
+      backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
+      display: inline-flex; align-items: center; justify-content: center;
+      cursor: pointer; transition: background 0.18s, border-color 0.18s, transform 0.15s;
+    }
+    .dt-fs-btn:hover { background: rgba(255, 255, 255, 0.14); border-color: rgba(255, 255, 255, 0.28); transform: scale(1.04); }
+    .dt-fs-btn:active { transform: scale(0.95); }
     .dt-edition-badge {
       display: inline-flex; align-items: center; gap: 8px;
       padding: 4px 11px; border-radius: 999px;
@@ -355,8 +368,83 @@
     }
     .dt-orbit-hint {
       font-size: 10px; font-weight: 500; letter-spacing: 0.08em; text-transform: uppercase;
-      color: var(--ink-3);
+      color: var(--ink-3); text-align: center;
     }
+
+    /* Full-Screen Up-Close 3D Inspection Mode (fades out surrounding content cleanly!) */
+    body.inspect-fs #bdDetailPhoto { opacity: 0.06 !important; }
+    body.inspect-fs #dtHead,
+    body.inspect-fs #dtHead *,
+    body.inspect-fs .dt-sheet,
+    body.inspect-fs .dt-sheet *,
+    body.inspect-fs .dt-hero-controls,
+    body.inspect-fs .dt-hero-controls *,
+    body.inspect-fs #miniDock,
+    body.inspect-fs #miniDock * {
+      pointer-events: none !important;
+    }
+    body.inspect-fs #dtHead,
+    body.inspect-fs .dt-sheet,
+    body.inspect-fs .dt-hero-controls,
+    body.inspect-fs #miniDock {
+      opacity: 0 !important;
+      transition: opacity 0.32s var(--ease-out);
+    }
+    body.inspect-fs #dtScroll { overflow: hidden; }
+    #dtHead, .dt-sheet, .dt-hero-controls { transition: opacity 0.32s var(--ease-out); }
+
+    #fsInspectHud {
+      position: fixed; inset: 0; z-index: 45;
+      opacity: 0; visibility: hidden; pointer-events: none;
+      transition: opacity 0.32s var(--ease-out), visibility 0.32s var(--ease-out);
+    }
+    body.inspect-fs #fsInspectHud { opacity: 1; visibility: visible; }
+    #fsDragStage {
+      position: absolute; inset: 0; z-index: 1; cursor: grab; touch-action: none; pointer-events: none;
+    }
+    #fsDragStage.tilting { cursor: grabbing; }
+    .fs-top {
+      position: absolute; z-index: 2; top: calc(16px + env(safe-area-inset-top, 0px));
+      left: clamp(14px, 4vw, 32px); right: clamp(14px, 4vw, 32px);
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      pointer-events: none;
+    }
+    .fs-meta {
+      display: flex; flex-direction: column; gap: 2px; min-width: 0;
+      padding: 8px 14px; border-radius: 14px;
+      background: rgba(12, 12, 16, 0.62); border: 1px solid rgba(255, 255, 255, 0.09);
+      backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+      max-width: min(74vw, 420px);
+    }
+    .fs-title { font-size: 13.5px; font-weight: 600; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .fs-sub { font-size: 10.5px; font-weight: 500; letter-spacing: 0.07em; text-transform: uppercase; color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .fs-bottom {
+      position: absolute; z-index: 2; bottom: calc(18px + env(safe-area-inset-bottom, 0px));
+      left: 50%; transform: translateX(-50%);
+      display: flex; flex-direction: column; align-items: center; gap: 8px;
+      max-width: 96vw; pointer-events: none;
+    }
+    body.inspect-fs #fsDragStage,
+    body.inspect-fs #fsInspectHud .fs-top > *,
+    body.inspect-fs #fsInspectHud .fs-bottom > * {
+      pointer-events: auto;
+    }
+    .fs-controls-row {
+      display: inline-flex; align-items: center; gap: 6px; flex-wrap: nowrap; max-width: 96vw;
+    }
+    .fs-zoom-pill {
+      display: inline-flex; align-items: center; gap: 2px;
+      padding: 3px; border-radius: 999px;
+      background: rgba(16, 16, 20, 0.82); border: 1px solid rgba(255, 255, 255, 0.12);
+      backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
+    }
+    .fs-zoom-pill button {
+      height: 29px; min-width: 29px; padding: 0 7px; border-radius: 999px; border: 0;
+      background: transparent; color: var(--ink-2); font-size: 12px; font-weight: 600;
+      cursor: pointer; transition: background 0.16s, color 0.16s;
+    }
+    .fs-zoom-pill button:hover { background: rgba(255, 255, 255, 0.12); color: var(--ink); }
+    .fs-zoom-val { font-size: 11px; font-weight: 600; color: var(--ink); padding: 0 4px; min-width: 34px; text-align: center; }
 
     .dt-sheet {
       position: relative; width: 100%;
@@ -565,17 +653,22 @@
         <div class="dt-hero-spacer">
           <div class="dt-preview-slot" id="dtPreviewSlot" title="Drag horizontally to rotate 360°"></div>
           <div class="dt-hero-controls">
-            <div class="dt-view-seg" role="tablist" aria-label="Inspect record">
-              <button id="dtModeFront" class="active" onclick="setInspectMode('front')" role="tab">Front</button>
-              <button id="dtModeBack" onclick="setInspectMode('back')" role="tab">Back</button>
-              <button id="dtModeInside" onclick="setInspectMode('inside')" role="tab">Inside · 360°</button>
-              <button id="dtModeVinyl" onclick="setInspectMode('vinyl')" role="tab">Vinyl · 360°</button>
+            <div class="dt-view-row">
+              <div class="dt-view-seg" role="tablist" aria-label="Inspect record">
+                <button id="dtModeFront" class="active" onclick="setInspectMode('front')" role="tab">Front</button>
+                <button id="dtModeBack" onclick="setInspectMode('back')" role="tab">Back</button>
+                <button id="dtModeInside" onclick="setInspectMode('inside')" role="tab">Inside · 360°</button>
+                <button id="dtModeVinyl" onclick="setInspectMode('vinyl')" role="tab">Vinyl · 360°</button>
+              </div>
+              <button class="dt-fs-btn" id="dtFsBtn" onclick="toggleInspectFullScreen(true)" title="Inspect full screen up close" aria-label="Inspect full screen">
+                <span class="ico"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg></span>
+              </button>
             </div>
             <div class="dt-edition-badge" id="dtEditionBadge">
               <span class="shelf-swatch" id="dtSwatch"></span>
               <span class="dt-inspect-label" id="dtPressingLabel">ORIGINAL PRESSING</span>
             </div>
-            <div class="dt-orbit-hint" id="dtOrbitHint">DRAG RECORD TO ROTATE 360°</div>
+            <div class="dt-orbit-hint" id="dtOrbitHint">DRAG RECORD TO ROTATE 360° · TAP EXPAND FOR FULL SCREEN</div>
           </div>
         </div>
 
@@ -621,6 +714,35 @@
 
             <div class="dt-credit" id="dtCredit"></div>
           </div>
+        </div>
+      </div>
+
+      <div id="fsInspectHud" aria-hidden="true">
+        <div id="fsDragStage" title="Drag to rotate 360°, scroll or pinch to zoom"></div>
+        <div class="fs-top">
+          <div class="fs-meta">
+            <div class="fs-title" id="fsTitle">—</div>
+            <div class="fs-sub" id="fsSub">FULL-SCREEN 360° INSPECTION</div>
+          </div>
+          <button class="icon-btn" id="fsCloseBtn" onclick="toggleInspectFullScreen(false)" title="Exit full screen" aria-label="Exit full screen">
+            <span class="ico"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></span>
+          </button>
+        </div>
+        <div class="fs-bottom">
+          <div class="fs-controls-row">
+            <div class="dt-view-seg" role="tablist" aria-label="Full screen inspect mode">
+              <button id="fsModeFront" class="active" onclick="setInspectMode('front')" role="tab">Front</button>
+              <button id="fsModeBack" onclick="setInspectMode('back')" role="tab">Back</button>
+              <button id="fsModeInside" onclick="setInspectMode('inside')" role="tab">Inside</button>
+              <button id="fsModeVinyl" onclick="setInspectMode('vinyl')" role="tab">Vinyl</button>
+            </div>
+            <div class="fs-zoom-pill" aria-label="Zoom controls">
+              <button onclick="adjustInspectZoom(-0.25)" title="Zoom out" aria-label="Zoom out">−</button>
+              <span class="fs-zoom-val" id="fsZoomVal">1.0×</span>
+              <button onclick="adjustInspectZoom(0.25)" title="Zoom in" aria-label="Zoom in">+</button>
+            </div>
+          </div>
+          <div class="dt-orbit-hint" id="fsHint">DRAG 360° · SCROLL / PINCH TO ZOOM · TAP ACTIVE TAB TO FLIP 180°</div>
         </div>
       </div>
     </section>
@@ -838,9 +960,11 @@
       style: 'translucent', translucency: 0.56,
       primary: '#9e7cc4', secondary: '#c8b2e2', accent: '#482e68',
       labelTheme: 'hollywood', labelNote: 'REPUBLIC · B0031120-01',
-      catno: 'B0031120-01', recordLabel: 'REPUBLIC RECORDS',
+      catno: 'B0031120-01', barcode: '602508643132', recordLabel: 'REPUBLIC RECORDS',
       spineBg: '#121216', spineInk: '#d82e24', spineAccent: '#d82e24',
+      innerLayout: 'hollywood-credits',
       innerBg: '#c5261a', innerInk: '#110a09', innerBarBg: '#110a09', innerBarInk: '#c5261a',
+      realSet: { mbReleaseId: '1ba989a5-0b8a-4158-9e26-6ea7b4f281d5', barcode: '602508643132' },
       credits: {
         producer: 'Louis Bell, Frank Dukes, Brian Lee',
         writer: 'Austin Post, Louis Bell, Billy Walsh',
@@ -853,16 +977,25 @@
         pub: '℗© 2019 Republic Records, a Division of UMG Recordings, Inc. · Posty Co LLC / UMPG (BMI)',
       },
     },
-    // Taylor Swift — The Life of a Showgirl (Sweat & Vanilla Perfume Orange Glitter Edition — Swee Lee!)
+    // Taylor Swift — The Life of a Showgirl (Sweat & Vanilla Perfume Orange Glitter Edition — Real CAA Multi-Part Set!)
     {
       match: /taylor\s*swift.*(life\s*of\s*a\s*showgirl|fate\s*of\s*ophelia|opalite|elizabeth\s*taylor)/i,
       name: 'Sweat & Vanilla Perfume Orange Glitter', short: 'Orange Glitter',
       style: 'glitter', translucency: 0.56,
       primary: '#e86822', secondary: '#f6a84a', accent: '#7c2b0a',
       labelTheme: 'showgirl', labelNote: 'THE LIFE OF A SHOWGIRL · SIDE A',
-      catno: '0602478225260', recordLabel: 'REPUBLIC / UNIVERSAL',
+      catno: '0602478225260', barcode: '602478225260', recordLabel: 'REPUBLIC / UNIVERSAL',
       spineBg: '#397b6d', spineInk: '#f4a24e', spineAccent: '#f4a24e',
-      innerBg: '#1a524a', innerInk: '#f7e5c6', innerBarBg: '#e87a2e', innerBarInk: '#13201e',
+      innerLayout: 'archival-plain',
+      realSet: {
+        mbReleaseId: '5e6c5490-9b27-493d-860a-47ce52e922fe',
+        barcode: '602478225260',
+        backUrl:        'https://coverartarchive.org/release/5e6c5490-9b27-493d-860a-47ce52e922fe/43211375385-1200.jpg',
+        insertFrontUrl: 'https://coverartarchive.org/release/5e6c5490-9b27-493d-860a-47ce52e922fe/43211378151-1200.jpg',
+        insertBackUrl:  'https://coverartarchive.org/release/5e6c5490-9b27-493d-860a-47ce52e922fe/43211378636-1200.jpg',
+        labelAUrl:      'https://coverartarchive.org/release/5e6c5490-9b27-493d-860a-47ce52e922fe/43211375976-1200.jpg',
+        labelBUrl:      'https://coverartarchive.org/release/5e6c5490-9b27-493d-860a-47ce52e922fe/43211376387-1200.jpg',
+      },
       credits: {
         producer: 'Max Martin, Shellback, Taylor Swift',
         writer: 'Taylor Swift, Max Martin, Shellback',
@@ -875,16 +1008,25 @@
         pub: '℗© 2025 Taylor Swift. Manufactured & Distributed by Republic Records, a Division of UMG Recordings, Inc.',
       },
     },
-    // Bon Jovi — Slippery When Wet (OFFICIAL WATER-FILLED LIQUID VINYL + Mercury red-flame label!)
+    // Bon Jovi — Slippery When Wet (OFFICIAL WATER-FILLED LIQUID VINYL + Real 1986 Mercury Labels & Red Lyric Inner Sleeve!)
     {
       match: /bon\s*jovi|slippery\s*when\s*wet|livin.?\s*on\s*a\s*prayer/i,
       name: 'Water-Filled Liquid Vinyl', short: 'Water-Filled',
       style: 'water', translucency: 0.78, thickMul: 1.85,
       primary: '#c9d8dc', secondary: '#8aa4b0', accent: '#121316',
       labelTheme: 'mercury', labelNote: 'SLIPPERY WHEN WET · SIDE 1',
-      catno: '830 264-1', recordLabel: 'MERCURY',
+      catno: '830 264-1', barcode: '042283026414', recordLabel: 'MERCURY',
       spineBg: '#111214', spineInk: '#edeae4', spineAccent: '#d9483b',
-      innerBg: '#141418', innerInk: '#ece8df', innerBarBg: '#d93829', innerBarInk: '#ffffff',
+      innerLayout: 'archival-plain',
+      realSet: {
+        mbReleaseId: '57d331eb-c8a3-404d-bd08-448fe37476d0',
+        barcode: '042283026414',
+        backUrl:        'https://coverartarchive.org/release/57d331eb-c8a3-404d-bd08-448fe37476d0/16240555135-500.jpg',
+        insertFrontUrl: 'https://coverartarchive.org/release/57d331eb-c8a3-404d-bd08-448fe37476d0/16240557704-500.jpg',
+        insertBackUrl:  'https://coverartarchive.org/release/57d331eb-c8a3-404d-bd08-448fe37476d0/16240559188-500.jpg',
+        labelAUrl:      'https://coverartarchive.org/release/57d331eb-c8a3-404d-bd08-448fe37476d0/16240556297-500.jpg',
+        labelBUrl:      'https://coverartarchive.org/release/57d331eb-c8a3-404d-bd08-448fe37476d0/16240557118-500.jpg',
+      },
       credits: {
         producer: 'Bruce Fairbairn',
         writer: 'Jon Bon Jovi, Richie Sambora, Desmond Child',
@@ -897,16 +1039,25 @@
         pub: '℗© 1986 PolyGram Records, Inc. Manufactured & Marketed by Mercury Records, New York, NY.',
       },
     },
-    // Billie Eilish — BIRDS OF A FEATHER (Official 7" Translucent Olive Moss Green + wildflower label)
+    // Billie Eilish — BIRDS OF A FEATHER / HIT ME HARD AND SOFT (Real CAA Underwater Inner Sleeve & Darkroom Labels!)
     {
       match: /billie\s*eilish.*birds\s*of\s*a\s*feather|birds\s*of\s*a\s*feather.*billie/i,
       name: 'Olive Moss Translucent', short: 'Olive Moss',
       style: 'translucent', translucency: 0.44,
       primary: '#899049', secondary: '#a4ac5f', accent: '#5a602c',
       labelTheme: 'wildflower', labelNote: 'BIRDS OF A FEATHER · SIDE A',
-      catno: '602465824193', recordLabel: 'DARKROOM / INTERSCOPE',
+      catno: '602465223651', barcode: '602465223651', recordLabel: 'DARKROOM / INTERSCOPE',
       spineBg: '#122940', spineInk: '#e6edf4',
-      innerBg: '#102438', innerInk: '#e6edf4', innerBarBg: '#899049', innerBarInk: '#0c141c',
+      innerLayout: 'archival-plain',
+      realSet: {
+        mbReleaseId: '720b16c1-6669-4aeb-bdc1-4ec33c67fd04',
+        barcode: '602465223651',
+        backUrl:        'https://coverartarchive.org/release/720b16c1-6669-4aeb-bdc1-4ec33c67fd04/42771029930-1200.jpg',
+        insertFrontUrl: 'https://coverartarchive.org/release/720b16c1-6669-4aeb-bdc1-4ec33c67fd04/42771031248-1200.jpg',
+        insertBackUrl:  'https://coverartarchive.org/release/720b16c1-6669-4aeb-bdc1-4ec33c67fd04/42771032242-1200.jpg',
+        labelAUrl:      'https://coverartarchive.org/release/720b16c1-6669-4aeb-bdc1-4ec33c67fd04/42771030561-1200.jpg',
+        labelBUrl:      'https://coverartarchive.org/release/720b16c1-6669-4aeb-bdc1-4ec33c67fd04/42771030885-1200.jpg',
+      },
       credits: {
         producer: 'FINNEAS',
         writer: 'Billie Eilish O’Connell, Finneas O’Connell',
@@ -919,16 +1070,25 @@
         pub: '℗© 2024 Darkroom / Interscope Records. All Rights Reserved. Printed on 100% Recycled Stock.',
       },
     },
-    // Billie Eilish — HIT ME HARD AND SOFT (Eco-Mix Ocean Cobalt)
+    // Billie Eilish — HIT ME HARD AND SOFT (Eco-Mix Ocean Cobalt + Real CAA Multi-Part Scans!)
     {
       match: /billie\s*eilish|hit\s*me\s*hard\s*and\s*soft/i,
       name: 'Eco-Mix Ocean Cobalt', short: 'Ocean Cobalt',
       style: 'marble', translucency: 0.52,
       primary: '#164b8c', secondary: '#4c88c4', accent: '#091f3d',
       labelTheme: 'wildflower', labelNote: 'ECO-MIX · 33⅓ RPM',
-      catno: '602465223651', recordLabel: 'DARKROOM / INTERSCOPE',
+      catno: '602465223651', barcode: '602465223651', recordLabel: 'DARKROOM / INTERSCOPE',
       spineBg: '#10243a', spineInk: '#e6edf4',
-      innerBg: '#102438', innerInk: '#e6edf4', innerBarBg: '#2e6db0', innerBarInk: '#f4f7fa',
+      innerLayout: 'archival-plain',
+      realSet: {
+        mbReleaseId: '720b16c1-6669-4aeb-bdc1-4ec33c67fd04',
+        barcode: '602465223651',
+        backUrl:        'https://coverartarchive.org/release/720b16c1-6669-4aeb-bdc1-4ec33c67fd04/42771029930-1200.jpg',
+        insertFrontUrl: 'https://coverartarchive.org/release/720b16c1-6669-4aeb-bdc1-4ec33c67fd04/42771031248-1200.jpg',
+        insertBackUrl:  'https://coverartarchive.org/release/720b16c1-6669-4aeb-bdc1-4ec33c67fd04/42771032242-1200.jpg',
+        labelAUrl:      'https://coverartarchive.org/release/720b16c1-6669-4aeb-bdc1-4ec33c67fd04/42771030561-1200.jpg',
+        labelBUrl:      'https://coverartarchive.org/release/720b16c1-6669-4aeb-bdc1-4ec33c67fd04/42771030885-1200.jpg',
+      },
       credits: {
         producer: 'FINNEAS',
         writer: 'Billie Eilish O’Connell, Finneas O’Connell',
@@ -941,16 +1101,25 @@
         pub: '℗© 2024 Darkroom / Interscope Records. Eco-Mix 100% Recycled Vinyl Pressing.',
       },
     },
-    // Tyler, The Creator — IGOR (Exact spine from reference photo: 19075965221 TYLER, THE CREATOR IGOR + Limited Mint Vinyl!)
+    // Tyler, The Creator — IGOR (Limited Mint Vinyl + Real CAA Pastel Pink Inner Sleeve & Red/White/Blue IGOR Labels!)
     {
       match: /tyler.*igor|earfquake|new\s*magic\s*wand/i,
       name: 'Limited Mint Pressing', short: 'IGOR Mint',
       style: 'translucent', translucency: 0.36,
       primary: '#97d3bc', secondary: '#b8e6d4', accent: '#5c9982',
       labelTheme: 'igor', labelNote: 'IGOR · LIMITED MINT',
-      catno: '19075965221', recordLabel: 'COLUMBIA',
+      catno: '19075965221', barcode: '190759652213', recordLabel: 'COLUMBIA',
       spineBg: '#e4a8b8', spineInk: '#18161a', spineDisplay: '19075965221   TYLER, THE CREATOR             IGOR',
-      innerBg: '#eeaec0', innerInk: '#141215', innerBarBg: '#141215', innerBarInk: '#eeaec0',
+      innerLayout: 'archival-plain',
+      realSet: {
+        mbReleaseId: 'a8a67012-0aa4-4a41-a9d7-f1c4f32414c3',
+        barcode: '190759652213',
+        backUrl:        'https://coverartarchive.org/release/a8a67012-0aa4-4a41-a9d7-f1c4f32414c3/24712110194-1200.jpg',
+        insertFrontUrl: 'https://coverartarchive.org/release/a8a67012-0aa4-4a41-a9d7-f1c4f32414c3/24712110825-1200.jpg',
+        insertBackUrl:  'https://coverartarchive.org/release/a8a67012-0aa4-4a41-a9d7-f1c4f32414c3/24712111273-1200.jpg',
+        labelAUrl:      'https://coverartarchive.org/release/a8a67012-0aa4-4a41-a9d7-f1c4f32414c3/24712111801-1200.jpg',
+        labelBUrl:      'https://coverartarchive.org/release/a8a67012-0aa4-4a41-a9d7-f1c4f32414c3/24712112359-1200.jpg',
+      },
       credits: {
         producer: 'Tyler Okonma',
         writer: 'Tyler Okonma',
@@ -972,9 +1141,9 @@
       labelTheme: 'album', labelNote: 'CALL ME IF YOU GET LOST',
       catno: '19439916641', recordLabel: 'COLUMBIA',
       spineBg: '#e8e4d8', spineInk: '#1e2226', spineDisplay: '19439916641   ★ ★ ★ ★ ★ ★ ★ ★   CALL ME IF YOU GET LOST',
-      innerBg: '#e6e0d0', innerInk: '#181a1e', innerBarBg: '#181a1e', innerBarInk: '#e6e0d0',
+      innerLayout: 'archival-plain',
     },
-    // Fred again.. — ten days
+    // Fred again.. — ten days (Authentic London Studio Contact-Sheet Inner Sleeve!)
     {
       match: /fred\s*again|ten\s*days/i,
       name: 'Cloudy Sky Translucent', short: 'Cloudy Sky',
@@ -983,7 +1152,7 @@
       labelTheme: 'fred', labelNote: 'TEN001 · ATLANTIC',
       catno: 'TEN001', recordLabel: 'ATLANTIC',
       spineBg: '#465d85', spineInk: '#eef2f8', spineDisplay: 'ten days        TEN001        fred again..',
-      innerBg: '#27364e', innerInk: '#edf1f7', innerBarBg: '#edf1f7', innerBarInk: '#1a2434',
+      innerLayout: 'fred-studio',
       credits: {
         producer: 'Fred Gibson',
         writer: 'Fred Gibson, Collaborators',
@@ -996,16 +1165,25 @@
         pub: '℗© 2024 Again.. Records / Atlantic Records UK, a Warner Music Group Company.',
       },
     },
-    // Daft Punk — Random Access Memories (Real 180g Mirror Black + Classic 70s Columbia Red/Yellow Label!)
+    // Daft Punk — Random Access Memories (180g Mirror Black + Real CAA Gold Columbia Labels & Pyramid Inner Sleeve!)
     {
       match: /daft\s*punk|random\s*access\s*memories/i,
       name: '180g Original Black 2LP', short: '180g Black',
       style: 'black', translucency: 0.0,
       primary: '#0c0c0f', secondary: '#26262e', accent: '#9e1b24',
       labelTheme: 'columbia', labelNote: 'COLUMBIA · STEREO 180G',
-      catno: '88883716861', recordLabel: 'COLUMBIA',
+      catno: '88883716861', barcode: '888837168618', recordLabel: 'COLUMBIA',
       spineBg: '#0c0c0e', spineInk: '#eceae4',
-      innerBg: '#121216', innerInk: '#edeae2', innerBarBg: '#d8b25c', innerBarInk: '#101014',
+      innerLayout: 'archival-plain',
+      realSet: {
+        mbReleaseId: 'fc1eb6d6-1c46-429a-8332-4f881c541ae7',
+        barcode: '888837168618',
+        backUrl:        'https://coverartarchive.org/release/fc1eb6d6-1c46-429a-8332-4f881c541ae7/34730568530-1200.jpg',
+        insertFrontUrl: 'https://coverartarchive.org/release/fc1eb6d6-1c46-429a-8332-4f881c541ae7/24120928921-1200.jpg',
+        insertBackUrl:  'https://coverartarchive.org/release/fc1eb6d6-1c46-429a-8332-4f881c541ae7/34730567500-1200.jpg',
+        labelAUrl:      'https://coverartarchive.org/release/fc1eb6d6-1c46-429a-8332-4f881c541ae7/34730569034-1200.jpg',
+        labelBUrl:      'https://coverartarchive.org/release/fc1eb6d6-1c46-429a-8332-4f881c541ae7/34730569648-1200.jpg',
+      },
       credits: {
         producer: 'Thomas Bangalter, Guy-Manuel de Homem-Christo',
         writer: 'Daft Punk, Nile Rodgers, Pharrell Williams, Julian Casablancas',
@@ -1018,16 +1196,16 @@
         pub: '℗© 2013 Daft Life Limited under exclusive license to Columbia Records, Sony Music Entertainment.',
       },
     },
-    // Tame Impala — Currents (Collector's Violet & Amber Marble + Silver Op-Art Center Label!)
+    // Tame Impala — Currents (Collector's Violet & Amber + Unique Glossy Op-Art Wave Inner Sleeve!)
     {
       match: /tame\s*impala|currents/i,
       name: 'Violet & Amber Collector LP', short: 'Violet Amber',
       style: 'colorincolor', translucency: 0.48,
       primary: '#673a8a', secondary: '#e89b48', accent: '#28123b',
       labelTheme: 'currents', labelNote: 'CURRENTS · 45 RPM',
-      catno: 'B0023320-01', recordLabel: 'INTERSCOPE',
+      catno: 'B0023320-01', barcode: '060254730672', recordLabel: 'INTERSCOPE',
       spineBg: '#22182c', spineInk: '#ece6f2',
-      innerBg: '#1c1524', innerInk: '#f0e8f4', innerBarBg: '#c84b68', innerBarInk: '#ffffff',
+      innerLayout: 'currents-opart',
       credits: {
         producer: 'Kevin Parker',
         writer: 'Kevin Parker',
@@ -1040,16 +1218,21 @@
         pub: '℗© 2015 Modular Recordings Pty Ltd under exclusive license to Interscope Records.',
       },
     },
-    // Frank Ocean — Blonde (Real Original Black Friday 180g Jet Black Pressing + Boys Don't Cry Label!)
+    // Frank Ocean — Blonde (Real CAA Back Cover + Minimalist Boys Don't Cry Archival Inner Sleeve!)
     {
       match: /frank\s*ocean|blonde|blond\b/i,
       name: 'Black Friday 180g Black', short: '180g Black',
       style: 'black', translucency: 0.0,
       primary: '#0b0b0e', secondary: '#6da84c', accent: '#1a1a20',
       labelTheme: 'blonde', labelNote: 'BOYS DON’T CRY · XL',
-      catno: 'BBOYS001', recordLabel: 'XL RECORDINGS',
+      catno: 'BBOYS001', barcode: '810019311727', recordLabel: 'XL RECORDINGS',
       spineBg: '#eceae4', spineInk: '#141416',
-      innerBg: '#edeae2', innerInk: '#141416', innerBarBg: '#141416', innerBarInk: '#edeae2',
+      innerLayout: 'blonde-minimal',
+      realSet: {
+        mbReleaseId: '32b1c746-8306-49a9-b34c-965cd20fc904',
+        barcode: '810019311727',
+        backUrl: 'https://coverartarchive.org/release/32b1c746-8306-49a9-b34c-965cd20fc904/36385220131-1200.jpg',
+      },
       credits: {
         producer: 'Frank Ocean, Malay Ho, Om’Mas Keith, Rostam',
         writer: 'Christopher Breaux (Frank Ocean)',
@@ -1062,16 +1245,25 @@
         pub: '℗© 2016 Boys Don’t Cry. Distributed exclusively by XL Recordings Ltd. BBOYS001.',
       },
     },
-    // Fleetwood Mac — Rumours (1977 Heritage Warm Cream Gold / Iconic Burbank Palm Trees Warner Bros. BSK 3010!)
+    // Fleetwood Mac — Rumours (Real CAA Back Cover, Studio Photo Collage Inner Sleeve, & California Palm-Tree Labels!)
     {
       match: /fleetwood\s*mac|rumours/i,
       name: '1977 Burbank Cream Gold', short: 'Cream Gold',
       style: 'marble', translucency: 0.36,
       primary: '#d4b374', secondary: '#f2e6ca', accent: '#7d5f32',
       labelTheme: 'burbank', labelNote: 'WARNER BROS · BSK 3010',
-      catno: 'BSK 3010', recordLabel: 'WARNER BROS.',
+      catno: 'BSK 3010', barcode: '093624979340', recordLabel: 'WARNER BROS.',
       spineBg: '#dfd4be', spineInk: '#1d1a16',
-      innerBg: '#e2d6bc', innerInk: '#1c1712', innerBarBg: '#1c1712', innerBarInk: '#e2d6bc',
+      innerLayout: 'archival-plain',
+      realSet: {
+        mbReleaseId: '284b3e4c-0c48-4860-957f-cba14e69a81d',
+        barcode: '093624979340',
+        backUrl:        'https://coverartarchive.org/release/284b3e4c-0c48-4860-957f-cba14e69a81d/31433612213-1200.jpg',
+        insertFrontUrl: 'https://coverartarchive.org/release/284b3e4c-0c48-4860-957f-cba14e69a81d/31433613010-1200.jpg',
+        insertBackUrl:  'https://coverartarchive.org/release/284b3e4c-0c48-4860-957f-cba14e69a81d/31433613804-1200.jpg',
+        labelAUrl:      'https://coverartarchive.org/release/284b3e4c-0c48-4860-957f-cba14e69a81d/31433615916-1200.jpg',
+        labelBUrl:      'https://coverartarchive.org/release/284b3e4c-0c48-4860-957f-cba14e69a81d/31433616534-1200.jpg',
+      },
       credits: {
         producer: 'Fleetwood Mac, Ken Caillat, Richard Dashut',
         writer: 'Stevie Nicks, Lindsey Buckingham, Christine McVie',
@@ -1084,7 +1276,7 @@
         pub: '℗© 1977 Warner Bros. Records Inc. · 3300 Warner Blvd., Burbank, CA 91510. BSK 3010.',
       },
     },
-    // Pink Floyd — The Dark Side of the Moon (1973 Solid Blue Prism Harvest SHVL 804!)
+    // Pink Floyd — The Dark Side of the Moon (Real CAA Back, Wide Rainbow-Heartbeat Gatefold Interior, & EMI/Harvest Labels!)
     {
       match: /pink\s*floyd|dark\s*side\s*of\s*the\s*moon/i,
       name: 'Refracted Prism 180g', short: 'Prism Black',
@@ -1093,7 +1285,15 @@
       labelTheme: 'prism', labelNote: 'HARVEST · SHVL 804',
       catno: 'SHVL 804', recordLabel: 'HARVEST',
       spineBg: '#0b0b0d', spineInk: '#edeae4',
-      innerBg: '#0e0e12', innerInk: '#eceae4', innerBarBg: '#3988c4', innerBarInk: '#ffffff',
+      innerLayout: 'archival-plain',
+      realSet: {
+        mbReleaseId: '96f28a60-32ec-4df2-8c71-b9210220783a',
+        backUrl:        'https://coverartarchive.org/release/96f28a60-32ec-4df2-8c71-b9210220783a/35634539321-1200.jpg',
+        insertFrontUrl: 'https://coverartarchive.org/release/96f28a60-32ec-4df2-8c71-b9210220783a/35634562690-1200.jpg',
+        insertBackUrl:  'https://coverartarchive.org/release/96f28a60-32ec-4df2-8c71-b9210220783a/35634540141-1200.jpg',
+        labelAUrl:      'https://coverartarchive.org/release/96f28a60-32ec-4df2-8c71-b9210220783a/35634572559-1200.jpg',
+        labelBUrl:      'https://coverartarchive.org/release/96f28a60-32ec-4df2-8c71-b9210220783a/35634573229-1200.jpg',
+      },
       credits: {
         producer: 'Pink Floyd',
         writer: 'Roger Waters, David Gilmour, Richard Wright, Nick Mason',
@@ -1333,17 +1533,151 @@
   }
 
   /* ==========================================================================
-     3. THROTTLED MUSICBRAINZ + COVER ART ARCHIVE REAL VINYL FETCHER
-     Fetches real physical 12" Vinyl catalog numbers, record labels, real Back
-     cover scans, real Spine scans, and real Medium (physical disc) photos!
+     3. REAL-LIFE VINYL-SET REPOSITORY RESOLVER & DEEP COVER ART ARCHIVE FETCHER
+     Unifies verified IRL Vinyl-Set manifests (`real.realSet`), future camera
+     captures (`track.capturedSet`), and live MusicBrainz Release-Group +
+     Cover Art Archive multi-part vinyl scans for ANY album searched!
      ========================================================================== */
+  function getEffectiveRealSet(track) {
+    const real = findRealPressing(track);
+    const rs = (real && real.realSet) || {};
+    const cs = (track && track.capturedSet) || {};
+    return {
+      mbReleaseId:    cs.mbReleaseId    || rs.mbReleaseId    || track?.mbReleaseId    || '',
+      barcode:        cs.barcode        || rs.barcode        || track?.mbBarcode      || real?.barcode || '',
+      frontUrl:       cs.frontUrl       || '',
+      backUrl:        cs.backUrl        || rs.backUrl        || track?.mbBackUrl      || '',
+      spineUrl:       cs.spineUrl       || rs.spineUrl       || track?.mbSpineUrl     || '',
+      insertFrontUrl: cs.insertFrontUrl || rs.insertFrontUrl || track?.mbInsertFrontUrl || track?.mbInsertUrl || '',
+      insertBackUrl:  cs.insertBackUrl  || rs.insertBackUrl  || track?.mbInsertBackUrl  || '',
+      labelAUrl:      cs.labelAUrl      || rs.labelAUrl      || track?.mbLabelAUrl    || '',
+      labelBUrl:      cs.labelBUrl      || rs.labelBUrl      || track?.mbLabelBUrl    || '',
+      discUrl:        cs.discUrl        || rs.discUrl        || track?.mbDiscUrl      || track?.mbMediumUrl || '',
+      innerLayout:    (real && real.innerLayout) || 'archival-plain',
+    };
+  }
+
+  /* Fast iOS-Safari-safe detector: distinguishes a 100mm Center Label close-up scan
+     from a full 300mm 12" Vinyl Disc photo based on spindle hole diameter & outer ring! */
+  const mediumKindCache = new WeakMap();
+  function classifyMediumScan(img) {
+    if (!img || !img.naturalWidth) return 'label';
+    if (mediumKindCache.has(img)) return mediumKindCache.get(img);
+    try {
+      const S = 64, c = document.createElement('canvas'); c.width = c.height = S;
+      const g = c.getContext('2d', { willReadFrequently: true });
+      const iw = img.naturalWidth, ih = img.naturalHeight, side = Math.min(iw, ih);
+      g.drawImage(img, (iw - side) / 2, (ih - side) / 2, side, side, 0, 0, S, S);
+      const d = g.getImageData(0, 0, S, S).data;
+      const lumAt = (x, y) => {
+        const idx = (clamp(Math.round(y), 0, S - 1) * S + clamp(Math.round(x), 0, S - 1)) * 4;
+        return 0.299 * d[idx] + 0.587 * d[idx + 1] + 0.114 * d[idx + 2];
+      };
+      // Sample corner brightness (full disc photos almost always sit on bright white/studio cutouts OR dark vinyl borders)
+      const corners = [lumAt(2, 2), lumAt(S - 3, 2), lumAt(2, S - 3), lumAt(S - 3, S - 3)];
+      const cornerMean = corners.reduce((a, b) => a + b, 0) / 4;
+      // Compare inner label ring (r = 0.20) vs outer vinyl groove ring (r = 0.68)
+      let innerSum = 0, outerSum = 0, holeBright = 0;
+      for (let i = 0; i < 16; i++) {
+        const a = (i / 16) * Math.PI * 2;
+        innerSum += lumAt(32 + Math.cos(a) * 6.5, 32 + Math.sin(a) * 6.5);
+        outerSum += lumAt(32 + Math.cos(a) * 21.5, 32 + Math.sin(a) * 21.5);
+      }
+      // On a 100mm center label scan, spindle hole radius is ~7.24/100 = 7.2% (~2.3px at S=64)
+      // On a 300mm full disc scan, spindle hole radius is ~7.24/300 = 2.4% (<1px at S=64) AND outer ring differs strongly from label
+      for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) {
+        if (dx * dx + dy * dy <= 4) holeBright += lumAt(32 + dx, 32 + dy);
+      }
+      const holeAvg = holeBright / 13;
+      const innerAvg = innerSum / 16;
+      const outerAvg = outerSum / 16;
+      // Full disc photos on white background (cornerMean > 225) where inner label differs sharply from outer grooves
+      const isFullDisc = (cornerMean > 228 && Math.abs(innerAvg - outerAvg) > 26 && Math.abs(holeAvg - innerAvg) < 95);
+      const kind = isFullDisc ? 'disc' : 'label';
+      mediumKindCache.set(img, kind);
+      return kind;
+    } catch (e) {
+      return 'label';
+    }
+  }
+
+  /* Parses a Cover Art Archive /release/<mbid> image manifest into structured physical parts */
+  function parseCoverArtArchiveSet(imgs) {
+    const pickUrl = im => ((im.thumbnails && (im.thumbnails['1200'] || im.thumbnails['500'] || im.thumbnails.large)) || im.image || '').replace(/^http:\/\//i, 'https://');
+    const typesOf = im => Array.isArray(im.types) ? im.types : [];
+    const hasType = (im, re) => typesOf(im).some(t => re.test(t));
+
+    let backUrl = '', spineUrl = '', labelAUrl = '', labelBUrl = '', discUrl = '', insertFrontUrl = '', insertBackUrl = '';
+    const backImg = imgs.find(im => im.back || hasType(im, /^back$/i));
+    if (backImg) backUrl = pickUrl(backImg);
+
+    const spineImg = imgs.find(im => hasType(im, /^spine$/i));
+    if (spineImg) spineUrl = pickUrl(spineImg);
+
+    // Medium scans: separate Side A / Side B center labels & full disc photos
+    const mediums = imgs.filter(im => hasType(im, /^medium$/i));
+    const medA = mediums.find(im => /side\s*(a|1)\b/i.test(im.comment || ''));
+    const medB = mediums.find(im => /side\s*(b|2)\b/i.test(im.comment || ''));
+    if (medA) labelAUrl = pickUrl(medA);
+    if (medB) labelBUrl = pickUrl(medB);
+    const remainingMeds = mediums.filter(im => im !== medA && im !== medB);
+    if (!labelAUrl && remainingMeds.length >= 1) labelAUrl = pickUrl(remainingMeds.shift());
+    if (!labelBUrl && remainingMeds.length >= 1) labelBUrl = pickUrl(remainingMeds.shift());
+    if (remainingMeds.length >= 1) discUrl = pickUrl(remainingMeds[0]);
+    else if (mediums.length === 1 && !medA && !medB) discUrl = pickUrl(mediums[0]);
+
+    // Inner Sleeve / Gatefold / Liner / Booklet / Panel / Other (excluding Front/Back/Medium/Sticker)
+    const innerCandidates = imgs.filter(im => {
+      if (im.front || im.back) return false;
+      if (hasType(im, /^(front|back|medium|spine|sticker|watermark|raw\/unedited)$/i)) return false;
+      const cmt = im.comment || '';
+      if (/sticker|obi|outside/i.test(cmt) && !/inside|inner|sleeve/i.test(cmt)) return false;
+      return hasType(im, /^(liner|booklet|panel|poster|tray|other)$/i) || typesOf(im).length === 0;
+    });
+    // Prefer explicitly named Sleeve Side A/B, Liner, Gatefold Inside, Panel, Booklet
+    const scoreInner = im => {
+      const c = (im.comment || '').toLowerCase();
+      if (/sleeve\s*side\s*a|inner\s*sleeve.*a|gatefold.*in/i.test(c)) return 100;
+      if (/sleeve\s*side\s*b|inner\s*sleeve.*b/i.test(c)) return 95;
+      if (hasType(im, /^liner$/i)) return 90;
+      if (hasType(im, /^panel$/i)) return 82;
+      if (hasType(im, /^booklet$/i)) return 76;
+      if (hasType(im, /^other$/i)) return 68;
+      if (hasType(im, /^poster$/i)) return 60;
+      return 40;
+    };
+    innerCandidates.sort((a, b) => scoreInner(b) - scoreInner(a));
+    if (innerCandidates.length >= 1) insertFrontUrl = pickUrl(innerCandidates[0]);
+    if (innerCandidates.length >= 2) insertBackUrl  = pickUrl(innerCandidates[1]);
+
+    return { backUrl, spineUrl, labelAUrl, labelBUrl, discUrl, insertFrontUrl, insertBackUrl };
+  }
+
   const mbQueue = [];
   let mbBusy = false;
   let mbLastCall = 0;
 
   function enqueueRealVinylLookup(track, highPriority = false) {
     if (!track || track.mbChecked) return;
-    const key = `mb:${(track.artist || '').toLowerCase()}|${displayAlbumName(track.album || track.title).toLowerCase()}`;
+    // If our curated Real-Life Vinyl-Set Repository already has verified scans, apply immediately!
+    const real = findRealPressing(track);
+    if (real && real.realSet && real.realSet.backUrl && real.realSet.insertFrontUrl && real.realSet.labelAUrl) {
+      applyMbInfo(track, {
+        mbReleaseId: real.realSet.mbReleaseId || '',
+        barcode: real.realSet.barcode || real.barcode || '',
+        catno: real.catno || '',
+        label: real.recordLabel || '',
+        backUrl: real.realSet.backUrl,
+        spineUrl: real.realSet.spineUrl || '',
+        insertFrontUrl: real.realSet.insertFrontUrl,
+        insertBackUrl: real.realSet.insertBackUrl || '',
+        labelAUrl: real.realSet.labelAUrl,
+        labelBUrl: real.realSet.labelBUrl || '',
+        discUrl: real.realSet.discUrl || '',
+      });
+      return;
+    }
+    const key = `mb2:${(track.artist || '').toLowerCase()}|${displayAlbumName(track.album || track.title).toLowerCase()}`;
     if (state.mbCache[key]) {
       applyMbInfo(track, state.mbCache[key]);
       return;
@@ -1357,12 +1691,17 @@
   function applyMbInfo(track, info) {
     track.mbChecked = true;
     if (info) {
-      if (info.catno) track.mbCatno = info.catno;
-      if (info.label) track.mbLabel = info.label;
-      if (info.mediumUrl) track.mbMediumUrl = info.mediumUrl;
-      if (info.backUrl) track.mbBackUrl = info.backUrl;
-      if (info.spineUrl) track.mbSpineUrl = info.spineUrl;
-      if (info.insertUrl) track.mbInsertUrl = info.insertUrl;
+      if (info.mbReleaseId)    track.mbReleaseId    = info.mbReleaseId;
+      if (info.barcode)        track.mbBarcode      = info.barcode;
+      if (info.catno)          track.mbCatno        = info.catno;
+      if (info.label)          track.mbLabel        = info.label;
+      if (info.discUrl || info.mediumUrl) track.mbDiscUrl = track.mbMediumUrl = (info.discUrl || info.mediumUrl);
+      if (info.labelAUrl)      track.mbLabelAUrl    = info.labelAUrl;
+      if (info.labelBUrl)      track.mbLabelBUrl    = info.labelBUrl;
+      if (info.backUrl)        track.mbBackUrl      = info.backUrl;
+      if (info.spineUrl)       track.mbSpineUrl     = info.spineUrl;
+      if (info.insertFrontUrl || info.insertUrl) track.mbInsertFrontUrl = track.mbInsertUrl = (info.insertFrontUrl || info.insertUrl);
+      if (info.insertBackUrl)  track.mbInsertBackUrl = info.insertBackUrl;
     }
     saveLibrary();
     invalidateTrackSleeveCache(track.uid);
@@ -1396,7 +1735,7 @@
     while (mbQueue.length) {
       const { track, key } = mbQueue.shift();
       if (state.mbCache[key]) { applyMbInfo(track, state.mbCache[key]); continue; }
-      const wait = Math.max(0, 1150 - (Date.now() - mbLastCall));
+      const wait = Math.max(0, 1250 - (Date.now() - mbLastCall));
       if (wait > 0) await new Promise(r => setTimeout(r, wait));
       mbLastCall = Date.now();
       const info = await fetchMusicBrainzVinyl(track);
@@ -1410,41 +1749,71 @@
   async function fetchMusicBrainzVinyl(track) {
     const { cleanArtist } = cleanForMeta(track.title, track.artist);
     const album = displayAlbumName(track.album || track.title);
-    const empty = { catno: '', label: '', mediumUrl: '', backUrl: '', spineUrl: '', insertUrl: '' };
+    const empty = { mbReleaseId: '', barcode: '', catno: '', label: '', discUrl: '', labelAUrl: '', labelBUrl: '', backUrl: '', spineUrl: '', insertFrontUrl: '', insertBackUrl: '' };
     if (!cleanArtist || !album) return empty;
-    const q = `release:"${album.replace(/"/g, '')}" AND artist:"${cleanArtist.replace(/"/g, '')}" AND format:Vinyl`;
     try {
-      const ctrl = new AbortController(); const t = setTimeout(() => ctrl.abort(), 5200);
-      const res = await fetch(`https://musicbrainz.org/ws/2/release?query=${encodeURIComponent(q)}&fmt=json&limit=8`, { signal: ctrl.signal });
-      clearTimeout(t);
-      if (!res.ok) return empty;
-      const data = await res.json();
-      const releases = (data && data.releases) || [];
-      if (!releases.length) return empty;
+      // Step 1: Resolve MusicBrainz Release Group (avoids broken Lucene format:Vinyl misses!)
+      const rgQuery = `releasegroup:"${album.replace(/"/g, '')}" AND artist:"${cleanArtist.replace(/"/g, '')}"`;
+      const ctrl1 = new AbortController(); const t1 = setTimeout(() => ctrl1.abort(), 5500);
+      const rgRes = await fetch(`https://musicbrainz.org/ws/2/release-group?query=${encodeURIComponent(rgQuery)}&fmt=json&limit=3`, { signal: ctrl1.signal });
+      clearTimeout(t1);
+      if (!rgRes.ok) return empty;
+      const rgData = await rgRes.json();
+      const rg = rgData && rgData['release-groups'] && rgData['release-groups'][0];
+      if (!rg || !rg.id) return empty;
 
-      const best = releases.find(r => r['label-info'] && r['label-info'][0] && r['label-info'][0]['catalog-number']) || releases[0];
-      const li = (best['label-info'] && best['label-info'][0]) || {};
-      const catno = li['catalog-number'] || '';
-      const label = (li.label && li.label.name) || '';
+      // Respect MusicBrainz 1 req/s rate limit before fetching releases in this Release Group
+      await new Promise(r => setTimeout(r, 1150));
+      mbLastCall = Date.now();
 
-      let mediumUrl = '', backUrl = '', spineUrl = '', insertUrl = '';
-      for (const rel of releases.slice(0, 4)) {
+      // Step 2: Fetch all releases in the Release Group, filter Vinyl, rank by CAA scan count descending!
+      const ctrl2 = new AbortController(); const t2 = setTimeout(() => ctrl2.abort(), 6000);
+      const relRes = await fetch(`https://musicbrainz.org/ws/2/release?release-group=${encodeURIComponent(rg.id)}&inc=media+labels&fmt=json&limit=50`, { signal: ctrl2.signal });
+      clearTimeout(t2);
+      if (!relRes.ok) return empty;
+      const relData = await relRes.json();
+      const allRels = (relData && relData.releases) || [];
+      const vinylRels = allRels.filter(r => Array.isArray(r.media) && r.media.some(m => /vinyl/i.test(m.format || '')));
+      const pool = vinylRels.length ? vinylRels : allRels;
+      if (!pool.length) return empty;
+
+      const ranked = pool.slice().sort((a, b) => {
+        const ca = (a['cover-art-archive'] && a['cover-art-archive'].artwork) ? (a['cover-art-archive'].count || 1) : 0;
+        const cb = (b['cover-art-archive'] && b['cover-art-archive'].artwork) ? (b['cover-art-archive'].count || 1) : 0;
+        return cb - ca;
+      });
+
+      const metaRel = ranked.find(r => r['label-info'] && r['label-info'][0] && r['label-info'][0]['catalog-number']) || ranked[0];
+      const li = (metaRel['label-info'] && metaRel['label-info'][0]) || {};
+      const out = {
+        ...empty,
+        mbReleaseId: ranked[0].id || '',
+        barcode: metaRel.barcode || ranked[0].barcode || '',
+        catno: li['catalog-number'] || '',
+        label: (li.label && li.label.name) || '',
+      };
+
+      // Step 3: Pull complete multi-part real scans from the top CAA vinyl releases!
+      const artRels = ranked.filter(r => r['cover-art-archive'] && r['cover-art-archive'].artwork).slice(0, 3);
+      for (const rel of artRels) {
         try {
-          const cCtrl = new AbortController(); const ct = setTimeout(() => cCtrl.abort(), 4200);
+          const cCtrl = new AbortController(); const ct = setTimeout(() => cCtrl.abort(), 4500);
           const cres = await fetch(`https://coverartarchive.org/release/${encodeURIComponent(rel.id)}`, { signal: cCtrl.signal });
           clearTimeout(ct);
           if (!cres.ok) continue;
           const cj = await cres.json();
-          const imgs = (cj && cj.images) || [];
-          const pickUrl = im => ((im.thumbnails && (im.thumbnails['500'] || im.thumbnails.large)) || im.image || '').replace(/^http:\/\//i, 'https://');
-          if (!mediumUrl) { const m = imgs.find(im => Array.isArray(im.types) && im.types.includes('Medium')); if (m) mediumUrl = pickUrl(m); }
-          if (!backUrl)   { const b = imgs.find(im => im.back || (Array.isArray(im.types) && im.types.includes('Back'))); if (b) backUrl = pickUrl(b); }
-          if (!spineUrl)  { const s = imgs.find(im => Array.isArray(im.types) && im.types.includes('Spine')); if (s) spineUrl = pickUrl(s); }
-          if (!insertUrl) { const ins = imgs.find(im => Array.isArray(im.types) && im.types.some(ty => /booklet|liner|tray|obi|sticker|other/i.test(ty))); if (ins) insertUrl = pickUrl(ins); }
-          if (mediumUrl && backUrl && insertUrl) break;
+          const parsed = parseCoverArtArchiveSet((cj && cj.images) || []);
+          if (!out.backUrl        && parsed.backUrl)        out.backUrl        = parsed.backUrl;
+          if (!out.spineUrl       && parsed.spineUrl)       out.spineUrl       = parsed.spineUrl;
+          if (!out.labelAUrl      && parsed.labelAUrl)      out.labelAUrl      = parsed.labelAUrl;
+          if (!out.labelBUrl      && parsed.labelBUrl)      out.labelBUrl      = parsed.labelBUrl;
+          if (!out.discUrl        && parsed.discUrl)        out.discUrl        = parsed.discUrl;
+          if (!out.insertFrontUrl && parsed.insertFrontUrl) out.insertFrontUrl = parsed.insertFrontUrl;
+          if (!out.insertBackUrl  && parsed.insertBackUrl)  out.insertBackUrl  = parsed.insertBackUrl;
+          if (out.backUrl && out.insertFrontUrl && out.labelAUrl) break;
         } catch (e) {}
       }
-      return { catno, label, mediumUrl, backUrl, spineUrl, insertUrl };
+      return out;
     } catch (e) { return empty; }
   }
 
@@ -1710,13 +2079,34 @@
     g.restore();
   }
 
-  /* Authentic 512x512 double-sided real-world center paper labels (Side A & Side B) with real logos,
-     illustrations, curved perimeter legal text, catalog codes, RPM, producers, and full tracklists! */
-  function buildCenterLabelTexture(track, spec, coverImg, side = 'A') {
+  /* Authentic 512x512 double-sided real-world center paper labels (Side A & Side B):
+     - PRIORITY 1: Exact photographed real-life center label scan from Cover Art Archive / VinylSet repository!
+     - PRIORITY 2: Period-accurate procedural label with curved perimeter legal text & tracklists! */
+  function buildCenterLabelTexture(track, spec, coverImg, side = 'A', realLabelImg = null) {
     const S = 512;
     const c = document.createElement('canvas'); c.width = c.height = S;
     const g = c.getContext('2d');
     const cx = S / 2, cy = S / 2, R = S / 2;
+
+    if (realLabelImg && realLabelImg.naturalWidth) {
+      g.save();
+      g.beginPath(); g.arc(cx, cy, R, 0, Math.PI * 2); g.clip();
+      const iw = realLabelImg.naturalWidth, ih = realLabelImg.naturalHeight;
+      const sidePx = Math.min(iw, ih);
+      // Slight 1.035 crop trims tiny black scanner border while keeping full curved perimeter rim text crisp!
+      const crop = sidePx / 1.035;
+      g.drawImage(realLabelImg, (iw - crop) / 2, (ih - crop) / 2, crop, crop, 0, 0, S, S);
+      // Subtle physical paper pressing stamper ring shadow
+      g.strokeStyle = 'rgba(0,0,0,0.18)'; g.lineWidth = 1.6;
+      g.beginPath(); g.arc(cx, cy, R * 0.34, 0, Math.PI * 2); g.stroke();
+      g.strokeStyle = 'rgba(255,255,255,0.08)'; g.lineWidth = 1;
+      g.beginPath(); g.arc(cx, cy, R * 0.345, 0, Math.PI * 2); g.stroke();
+      g.restore();
+      const tex = new THREE.CanvasTexture(c);
+      tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4; tex.needsUpdate = true;
+      return tex;
+    }
+
     const rand = seededRand(hashStr((track.uid || track.title) + '#lbl#' + side));
     const isB = side === 'B';
     const real = findRealPressing(track);
@@ -2481,38 +2871,246 @@
     return y;
   }
 
-  /* True-to-Package 1024x1024 Physical 12" Printed Inner Sleeve / Gatefold Credits Sheet:
-     - Uses REAL Cover Art Archive Booklet/Liner scan on front when available
-     - Otherwise renders an authentic full-bleed 3-column physical LP printed inner sleeve (modeled directly on
-       Post Malone's Hollywood's Bleeding inner sleeve: saturated paper colorway, solid track-title bars,
-       two-subcolumn studio credits, embedded monochrome artist portraits & registration dots!) */
+  /* True-to-Package 1024x1024 Physical 12" Printed Inner Sleeve / Gatefold Interior:
+     - PRIORITY 1: Exact REAL photographed Cover Art Archive inner sleeve / gatefold scans on BOTH Front & Back!
+       (Automatically preserves wide 2:1 open gatefold spreads like Dark Side of the Moon without cropping!)
+     - PRIORITY 2: Distinct, album-authentic IRL inner sleeves (NEVER cloning Hollywood's Bleeding onto other albums!):
+       * 'hollywood-credits' -> ONLY Post Malone — Hollywood's Bleeding (exact crimson 3-column sleeve)
+       * 'blonde-minimal'    -> Frank Ocean — Blonde (Boys Don't Cry minimalist matte archival white)
+       * 'currents-opart'    -> Tame Impala — Currents (glossy black & silver undulating op-art wave sleeve)
+       * 'fred-studio'       -> Fred again.. — ten days (London studio session contact sheet)
+       * 'archival-plain'    -> Honest die-cut archival white/cream anti-static paper inner sleeve */
   function buildInnerInsertTexture(track, palette, spec, coverImg, insertImg, artistImg, face = 'front') {
     const S = 1024;
-    const c = document.createElement('canvas'); c.width = c.height = S;
-    const g = c.getContext('2d');
-
-    if (face === 'front' && insertImg && insertImg.naturalWidth) {
-      const iw = insertImg.naturalWidth, ih = insertImg.naturalHeight, side = Math.min(iw, ih);
-      g.drawImage(insertImg, (iw - side) / 2, (ih - side) / 2, side, side, 0, 0, S, S);
-      const sh = g.createLinearGradient(0, 0, S, S);
-      sh.addColorStop(0, 'rgba(255,255,255,0.05)'); sh.addColorStop(1, 'rgba(0,0,0,0.08)');
-      g.fillStyle = sh; g.fillRect(0, 0, S, S);
+    if (insertImg && insertImg.naturalWidth) {
+      const iw = insertImg.naturalWidth, ih = insertImg.naturalHeight;
+      const ratio = iw / Math.max(1, ih);
+      const isWideGatefold = ratio >= 1.45;
+      const W = isWideGatefold ? 1440 : S;
+      const H = isWideGatefold ? Math.round(W / Math.min(ratio, 2.08)) : S;
+      const c = document.createElement('canvas'); c.width = W; c.height = H;
+      const g = c.getContext('2d');
+      if (isWideGatefold) {
+        g.drawImage(insertImg, 0, 0, iw, ih, 0, 0, W, H);
+        // Subtle authentic center gatefold crease shadow
+        const crease = g.createLinearGradient(W * 0.5 - 14, 0, W * 0.5 + 14, 0);
+        crease.addColorStop(0, 'rgba(0,0,0,0)'); crease.addColorStop(0.5, 'rgba(0,0,0,0.22)'); crease.addColorStop(1, 'rgba(0,0,0,0)');
+        g.fillStyle = crease; g.fillRect(W * 0.5 - 14, 0, 28, H);
+      } else {
+        const side = Math.min(iw, ih);
+        g.drawImage(insertImg, (iw - side) / 2, (ih - side) / 2, side, side, 0, 0, W, H);
+      }
+      const sh = g.createLinearGradient(0, 0, W, H);
+      sh.addColorStop(0, 'rgba(255,255,255,0.04)'); sh.addColorStop(1, 'rgba(0,0,0,0.07)');
+      g.fillStyle = sh; g.fillRect(0, 0, W, H);
       const tex = new THREE.CanvasTexture(c);
-      tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4; tex.needsUpdate = true;
+      tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
+      tex.userData = { aspect: W / H };
+      tex.needsUpdate = true;
       return tex;
     }
 
+    const c = document.createElement('canvas'); c.width = c.height = S;
+    const g = c.getContext('2d');
     const real = findRealPressing(track);
-    const paper  = (real && real.innerBg)     ? real.innerBg     : (luminance(palette.primary) > 0.24 ? mixHex(palette.primary, '#181414', 0.25) : '#e6dfd0');
+    const layout = (real && real.innerLayout) || 'archival-plain';
+    const rand = seededRand(hashStr((track.uid || '') + '#inner#' + face));
+    const photoSrc = (artistImg && artistImg.naturalWidth) ? artistImg : coverImg;
+    const songs = (Array.isArray(track.tracklist) && track.tracklist.length)
+      ? track.tracklist
+      : [
+          { num: 1, name: track.title, dur: track.durationHint ? formatTime(track.durationHint) : '3:35' },
+          { num: 2, name: `${displayAlbumName(track.album || track.title)} (Part II)`, dur: '3:48' },
+        ];
+    const cr = (real && real.credits) ? real.credits : {
+      producer: `${track.artist || 'Artist'}`,
+      writer: track.artist || 'Artist',
+      recordedBy: 'Studio Engineering',
+      recordedAt: 'Recording Studios',
+      mixedBy: 'Analog Mix Suite',
+      masteredBy: 'Vinyl Lacquer Mastering',
+      vocalProd: track.artist || 'Artist',
+      instruments: `${track.artist || 'Artist'}`,
+      pub: `℗© ${track.releaseYear || '2025'} ${spec?.recordLabel || track.artist || 'All Rights Reserved'} · ${spec?.catno || '33⅓ RPM · STEREO'}`,
+    };
+
+    const finishTex = () => {
+      const tex = new THREE.CanvasTexture(c);
+      tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
+      tex.userData = { aspect: 1.0 };
+      tex.needsUpdate = true;
+      return tex;
+    };
+
+    // ----- LAYOUT A: Frank Ocean — Blonde (Minimalist Matte Archival White Boys Don't Cry Sleeve) -----
+    if (layout === 'blonde-minimal') {
+      g.fillStyle = '#f2f0eb'; g.fillRect(0, 0, S, S);
+      g.fillStyle = 'rgba(0,0,0,0.018)';
+      for (let i = 0; i < 450; i++) g.fillRect(rand() * S, rand() * S, 2 + rand() * 14, 1);
+      g.fillStyle = '#141416';
+      if (face === 'front') {
+        g.font = `600 13px ${FONT_CANVAS}`;
+        g.fillText('blond', 64, 72);
+        g.textAlign = 'right'; g.fillStyle = 'rgba(20,20,22,0.55)';
+        g.font = `500 11px ${FONT_CANVAS}`; g.fillText('BOYS DON’T CRY · ISSUE 01 · BBOYS001', S - 64, 72);
+        g.textAlign = 'left';
+        const plate = makeMonoPortraitCanvas(photoSrc, 520, 620);
+        if (plate) g.drawImage(plate, (S - 520) / 2, 160, 520, 620);
+        g.fillStyle = 'rgba(20,20,22,0.68)'; g.font = `500 11px ${FONT_CANVAS}`;
+        g.fillText('FRANK OCEAN  ·  180G BLACK FRIDAY PRESSING  ·  33⅓ RPM', 64, S - 74);
+        g.fillStyle = 'rgba(20,20,22,0.45)'; g.font = `400 10px ${FONT_CANVAS}`;
+        g.fillText(cr.pub, 64, S - 52, S - 128);
+      } else {
+        g.font = `700 12px ${FONT_CANVAS}`; g.fillText('CREDITS & TRACK INDEX', 64, 78);
+        g.fillStyle = 'rgba(20,20,22,0.14)'; g.fillRect(64, 92, S - 128, 1);
+        let y = 136;
+        songs.slice(0, 17).forEach((s, idx) => {
+          const col = idx < 9 ? 64 : 540;
+          const row = idx < 9 ? idx : idx - 9;
+          const ry = y + row * 48;
+          g.fillStyle = 'rgba(20,20,22,0.42)'; g.font = `500 11px ${FONT_CANVAS}`;
+          g.fillText(String(s.num || (idx + 1)).padStart(2, '0'), col, ry);
+          g.fillStyle = '#141416'; g.font = `500 14px ${FONT_CANVAS}`;
+          g.fillText(s.name || '', col + 34, ry, 360);
+        });
+        g.fillStyle = 'rgba(20,20,22,0.14)'; g.fillRect(64, S - 240, S - 128, 1);
+        g.fillStyle = 'rgba(20,20,22,0.70)'; g.font = `500 11.5px ${FONT_CANVAS}`;
+        drawWrappedLines(g, `PRODUCED BY ${cr.producer}. RECORDED AT ${cr.recordedAt}. MIXED BY ${cr.mixedBy}. MASTERED BY ${cr.masteredBy}.`, 64, S - 208, S - 128, 18, 5);
+        g.fillStyle = 'rgba(20,20,22,0.45)'; g.font = `400 10px ${FONT_CANVAS}`;
+        g.fillText(cr.pub, 64, S - 54, S - 128);
+      }
+      return finishTex();
+    }
+
+    // ----- LAYOUT B: Tame Impala — Currents (Glossy Charcoal & Silver Op-Art Wave Sleeve) -----
+    if (layout === 'currents-opart') {
+      g.fillStyle = '#111015'; g.fillRect(0, 0, S, S);
+      // Iconic undulating silver/violet op-art flow lines
+      g.save();
+      for (let i = 0; i < 42; i++) {
+        const yBase = 48 + i * 23;
+        g.strokeStyle = i % 5 === 0 ? 'rgba(182,126,222,0.28)' : 'rgba(220,224,235,0.16)';
+        g.lineWidth = i % 5 === 0 ? 1.8 : 1.0;
+        g.beginPath();
+        for (let x = 0; x <= S; x += 16) {
+          const dist = Math.hypot(x - S * 0.5, yBase - S * 0.48) / 260;
+          const bend = Math.exp(-dist * dist) * 62 * Math.sin(dist * 3.2 + (face === 'back' ? 1.5 : 0));
+          const y = yBase + Math.sin(x * 0.011 + i * 0.18) * 14 + bend;
+          if (x === 0) g.moveTo(x, y); else g.lineTo(x, y);
+        }
+        g.stroke();
+      }
+      g.restore();
+      // Center matte translucent card
+      g.fillStyle = 'rgba(14,12,20,0.82)'; g.fillRect(88, 110, S - 176, S - 220);
+      g.strokeStyle = 'rgba(224,218,238,0.25)'; g.lineWidth = 1.2; g.strokeRect(88, 110, S - 176, S - 220);
+      g.fillStyle = '#f2ecf7'; g.textAlign = 'center';
+      g.font = `700 22px ${FONT_CANVAS}`; g.fillText('TAME IMPALA  ·  CURRENTS', S / 2, 170);
+      g.fillStyle = '#c88ae8'; g.font = `500 11.5px ${FONT_CANVAS}`;
+      g.fillText(face === 'front' ? 'ALL MUSIC WRITTEN, PERFORMED, RECORDED & MIXED BY KEVIN PARKER' : 'FREMANTLE, WESTERN AUSTRALIA  ·  B0023320-01', S / 2, 198);
+      g.textAlign = 'left';
+      if (face === 'front') {
+        let y = 264;
+        songs.slice(0, 13).forEach((s, i) => {
+          const colX = i < 7 ? 136 : 540;
+          const rowY = y + (i % 7) * 58;
+          g.fillStyle = '#c88ae8'; g.font = `600 11px ${FONT_CANVAS}`;
+          g.fillText(String(i + 1).padStart(2, '0'), colX, rowY);
+          g.fillStyle = '#f2ecf7'; g.font = `600 15px ${FONT_CANVAS}`;
+          g.fillText((s.name || '').toUpperCase(), colX + 32, rowY, 310);
+          if (s.dur) { g.fillStyle = 'rgba(242,236,247,0.52)'; g.font = `400 11px ${FONT_CANVAS}`; g.fillText(s.dur, colX + 32, rowY + 18); }
+        });
+      } else {
+        const mono = makeMonoPortraitCanvas(photoSrc, 340, 380);
+        if (mono) g.drawImage(mono, 136, 250, 340, 380);
+        g.fillStyle = '#f2ecf7'; g.font = `700 12px ${FONT_CANVAS}`; g.fillText('STUDIO & MASTERING NOTES', 514, 272);
+        g.fillStyle = 'rgba(242,236,247,0.76)'; g.font = `400 13px ${FONT_CANVAS}`;
+        drawWrappedLines(g, track.albumNotes || `Recorded and mixed by Kevin Parker in Fremantle, Western Australia. Mastered by ${cr.masteredBy}.`, 514, 302, 370, 20, 14);
+      }
+      g.fillStyle = 'rgba(242,236,247,0.48)'; g.font = `400 10px ${FONT_CANVAS}`; g.textAlign = 'center';
+      g.fillText(cr.pub, S / 2, S - 134, S - 220);
+      g.textAlign = 'left';
+      return finishTex();
+    }
+
+    // ----- LAYOUT C: Fred again.. — ten days (London Studio Contact Sheet / Voice-Note Sleeve) -----
+    if (layout === 'fred-studio') {
+      g.fillStyle = '#202c40'; g.fillRect(0, 0, S, S);
+      g.fillStyle = 'rgba(255,255,255,0.024)';
+      for (let i = 0; i < 480; i++) g.fillRect(rand() * S, rand() * S, 1 + rand() * 12, 1.2);
+      g.fillStyle = '#eef2f8';
+      g.font = `700 28px ${FONT_CANVAS}`; g.fillText('ten days', 64, 92);
+      g.fillStyle = 'rgba(238,242,248,0.62)'; g.font = `500 12px ${FONT_CANVAS}`;
+      g.fillText('fred again..  ·  TEN001  ·  ATLANTIC RECORDS UK', 64, 118);
+      g.fillStyle = 'rgba(238,242,248,0.18)'; g.fillRect(64, 140, S - 128, 1);
+      if (face === 'front') {
+        const mono = makeMonoPortraitCanvas(photoSrc, 420, 420);
+        if (mono) g.drawImage(mono, 64, 182, 420, 420);
+        let y = 204;
+        songs.slice(0, 10).forEach((s, i) => {
+          g.fillStyle = 'rgba(238,242,248,0.50)'; g.font = `500 11px ${FONT_CANVAS}`;
+          g.fillText(`DAY ${String(i + 1).padStart(2, '0')}`, 524, y);
+          g.fillStyle = '#eef2f8'; g.font = `600 15px ${FONT_CANVAS}`;
+          g.fillText(s.name || '', 596, y, 350);
+          y += 42;
+        });
+        g.fillStyle = 'rgba(238,242,248,0.65)'; g.font = `400 13px ${FONT_CANVAS}`;
+        drawWrappedLines(g, track.albumNotes || 'Ten songs about ten intimate days. Recorded across London and on location.', 64, 650, S - 128, 22, 6);
+      } else {
+        g.fillStyle = 'rgba(238,242,248,0.78)'; g.font = `500 13px ${FONT_CANVAS}`;
+        drawWrappedLines(g, `PRODUCED BY ${cr.producer}\nRECORDED AT ${cr.recordedAt}\nMIXED BY ${cr.mixedBy}\nMASTERED BY ${cr.masteredBy}`, 64, 210, S - 128, 28, 8);
+      }
+      g.fillStyle = 'rgba(238,242,248,0.45)'; g.font = `400 10px ${FONT_CANVAS}`;
+      g.fillText(cr.pub, 64, S - 56, S - 128);
+      return finishTex();
+    }
+
+    // ----- LAYOUT D: Honest Die-Cut Archival Matte Poly-Lined Inner Paper Sleeve (Default when no CAA inner scan exists) -----
+    if (layout !== 'hollywood-credits') {
+      // Authentic heavyweight off-white archival anti-static paper inner sleeve
+      g.fillStyle = '#eae5d9'; g.fillRect(0, 0, S, S);
+      g.fillStyle = 'rgba(0,0,0,0.022)';
+      for (let i = 0; i < 600; i++) g.fillRect(rand() * S, rand() * S, 1 + rand() * 16, 1.1);
+      // Folded glue-flap side seams (authentic paper inner sleeve construction!)
+      g.strokeStyle = 'rgba(30,26,22,0.09)'; g.lineWidth = 2;
+      g.strokeRect(22, 16, S - 44, S - 32);
+      // Center 100mm die-cut circular inspection window (reveals archival dark poly liner inside)
+      const holeR = S * 0.168;
+      g.save();
+      const holeGrad = g.createRadialGradient(S / 2, S / 2, holeR * 0.2, S / 2, S / 2, holeR);
+      holeGrad.addColorStop(0, '#18181c'); holeGrad.addColorStop(0.88, '#121216'); holeGrad.addColorStop(1, '#09090b');
+      g.fillStyle = holeGrad;
+      g.beginPath(); g.arc(S / 2, S / 2, holeR, 0, Math.PI * 2); g.fill();
+      // Subtle translucent poly-liner sheen across die-cut circle + crisp paper die-cut bevel
+      const sheen = g.createLinearGradient(S / 2 - holeR, S / 2 - holeR, S / 2 + holeR, S / 2 + holeR);
+      sheen.addColorStop(0, 'rgba(255,255,255,0.09)'); sheen.addColorStop(0.5, 'rgba(255,255,255,0)'); sheen.addColorStop(1, 'rgba(255,255,255,0.05)');
+      g.fillStyle = sheen; g.fill();
+      g.strokeStyle = 'rgba(25,22,18,0.28)'; g.lineWidth = 2.5; g.stroke();
+      g.restore();
+      // Subtle thumb-notch curve at top opening edge
+      g.fillStyle = '#d8d2c4';
+      g.beginPath(); g.arc(S / 2, 0, 56, 0, Math.PI); g.fill();
+      // Discreet archival pressing plant stamp in bottom corners (no fake artist layouts!)
+      g.fillStyle = 'rgba(30,26,22,0.44)'; g.font = `600 11px ${FONT_CANVAS}`;
+      g.fillText(`${(spec?.recordLabel || 'ARCHIVAL 12" POLY-LINED INNER SLEEVE').toUpperCase()}`, 54, S - 56, 460);
+      g.textAlign = 'right';
+      g.fillText(`${(spec?.catno || 'ANTI-STATIC · 33⅓ RPM').toUpperCase()}`, S - 54, S - 56);
+      g.textAlign = 'left';
+      g.fillStyle = 'rgba(30,26,22,0.34)'; g.font = `400 9.5px ${FONT_CANVAS}`;
+      g.fillText('ARCHIVAL INNER SLEEVE · HANDLE RECORD BY OUTER EDGES ONLY', 54, S - 36);
+      return finishTex();
+    }
+
+    // ----- LAYOUT E: Post Malone — Hollywood's Bleeding EXACT Crimson 3-Column Printed Inner Sleeve -----
+    const paper  = (real && real.innerBg)     ? real.innerBg     : '#c5261a';
     const isLightPaper = luminance(paper) > 0.30;
-    const ink    = (real && real.innerInk)    ? real.innerInk    : (isLightPaper ? '#120d0c' : '#efeae0');
+    const ink    = (real && real.innerInk)    ? real.innerInk    : '#110a09';
     const ink2   = isLightPaper ? 'rgba(18,13,12,0.74)' : 'rgba(239,234,224,0.74)';
-    const barBg  = (real && real.innerBarBg)  ? real.innerBarBg  : (isLightPaper ? '#120d0c' : '#efeae0');
+    const barBg  = (real && real.innerBarBg)  ? real.innerBarBg  : '#110a09';
     const barInk = (real && real.innerBarInk) ? real.innerBarInk : paper;
 
     // Full-bleed printed heavyweight inner sleeve stock
     g.fillStyle = paper; g.fillRect(0, 0, S, S);
-    const rand = seededRand(hashStr((track.uid || '') + '#inner#' + face));
     g.fillStyle = isLightPaper ? 'rgba(0,0,0,0.028)' : 'rgba(255,255,255,0.022)';
     for (let i = 0; i < 650; i++) g.fillRect(rand() * S, rand() * S, 1 + rand() * 14, 1.2);
 
@@ -2524,28 +3122,9 @@
     btmShade.addColorStop(0, 'rgba(0,0,0,0)'); btmShade.addColorStop(1, 'rgba(0,0,0,0.18)');
     g.fillStyle = btmShade; g.fillRect(0, S - 24, S, 24);
 
-    const cr = (real && real.credits) ? real.credits : {
-      producer: `${track.artist || 'Artist'}, Executive Production`,
-      writer: track.artist || 'Artist',
-      recordedBy: 'Studio Engineering Team',
-      recordedAt: 'Recording Studios, Los Angeles, CA',
-      mixedBy: 'Analog Mastering & Mix Suite',
-      masteredBy: 'Bernie Grundman / Sterling Sound',
-      vocalProd: track.artist || 'Artist',
-      instruments: `${track.artist || 'Artist'} & Session Ensemble`,
-      pub: `℗© ${track.releaseYear || '2025'} ${spec?.recordLabel || track.artist || 'All Rights Reserved'} · ${spec?.catno || '33⅓ RPM · STEREO'}`,
-    };
-
-    const songs = (Array.isArray(track.tracklist) && track.tracklist.length)
-      ? track.tracklist
-      : [
-          { num: 1, name: track.title, dur: track.durationHint ? formatTime(track.durationHint) : '3:35' },
-          { num: 2, name: `${displayAlbumName(track.album || track.title)} (Part II)`, dur: '3:48' },
-        ];
     const splitAt = Math.max(1, Math.ceil(songs.length / 2));
     const sideA = songs.slice(0, splitAt);
     const sideB = songs.slice(splitAt);
-    const photoSrc = (artistImg && artistImg.naturalWidth) ? artistImg : coverImg;
 
     const drawCreditSubHead = (txt, x, y, maxW) => {
       g.fillStyle = ink;
@@ -3144,7 +3723,7 @@
        Hole:   7.24 mm (2.41% disc)-> VINYL_RAD * 0.0241
      ========================================================================== */
   const SLEEVE_SIZE = 3.60;
-  const SLEEVE_DEPTH = 0.068; // Authentic slim 5.8mm real LP cardboard spine thickness!
+  const SLEEVE_DEPTH = 0.074; // Authentic slim 6.2mm LP cardboard jacket thickness with clean 3D depth clearance!
   const VINYL_RAD = 1.714;    // Exact 300/315 real-world disc-to-jacket ratio!
   const VINYL_THICK = 0.022;  // Authentic wafer-thin 1.9mm 180g PVC thickness!
   const MAX_COVER_SLOTS = 11;
@@ -3162,12 +3741,15 @@
     topFace: null, bottomFace: null, labelMesh: null, labelMat: null, labelMeshB: null, labelMatB: null,
     holeRing: null, hole: null, holeRingB: null, holeB: null,
     insertGroup: null, insertMesh: null, insertFrontMat: null, insertBackMat: null, insertEdgeMat: null,
+    insertAspectFront: 1.0, insertAspectBack: 1.0,
     deckGroup: null, tonearmPivot: null, deckMaterials: [], deckOpacity: 0,
     sleeveTexCache: new Map(), vinylTexCache: new Map(), insertTexCache: new Map(),
     activeVinylKey: '', activeInsertKey: '',
     shelfPos: 0, shelfTarget: 0, shelfVel: 0, isDraggingShelf: false,
     tiltX: 0, tiltY: 0, tiltTargetX: 0, tiltTargetY: 0,
     inspectMode: 'front', orbitY: 0, orbitTargetY: 0, orbitX: 0, orbitTargetX: 0, insertSlide: 0, vinylFocus: 0,
+    fsBlend: 0, fsZoom: 1.0, fsZoomTarget: 1.0,
+    pkgPivot: { x: 0, y: 0, z: 1.6, scale: 1 },
     vinylPose: { x: 0, y: 0, z: 0, rx: 0, ry: 0, scale: 1, spin: 0, spinVel: 0, opacity: 0, shadow: 0, sleeveEdgeX: 0 },
     detailSleevePose: { x: 0, y: 0, z: 0, rx: 0, ry: 0, baseRy: 0, scale: 1 },
     pullOutProgress: 0, reinsertAnim: 0,
@@ -3467,8 +4049,12 @@
   }
 
   function ensureSleeveTextures(slot, track, index) {
+    const rset = getEffectiveRealSet(track);
+    const frontUrl = rset.frontUrl || track.artwork || '';
+    const backUrl  = rset.backUrl  || '';
+    const spineUrl = rset.spineUrl || '';
     const tlLen = Array.isArray(track.tracklist) ? track.tracklist.length : 0;
-    const key = `${track.uid}|${track.artwork}|${track.mbCatno || ''}|${track.mbSpineUrl || ''}|${track.mbBackUrl || ''}|${tlLen}`;
+    const key = `${track.uid}|${frontUrl}|${track.mbCatno || ''}|${spineUrl}|${backUrl}|${tlLen}`;
     if (slot.boundKey === key) return;
     slot.boundKey = key;
 
@@ -3477,9 +4063,9 @@
 
     const pal = getTrackPalette(track);
     const spec = resolveVinylSpec(track);
-    const immediateCover = loadedImageCache.get((track.artwork || '').replace(/^http:\/\//i, 'https://')) || null;
-    const immediateBack = track.mbBackUrl ? loadedImageCache.get(track.mbBackUrl) || null : null;
-    const immediateSpine = track.mbSpineUrl ? loadedImageCache.get(track.mbSpineUrl) || null : null;
+    const immediateCover = frontUrl ? (loadedImageCache.get(frontUrl.replace(/^http:\/\//i, 'https://')) || null) : null;
+    const immediateBack  = backUrl  ? (loadedImageCache.get(backUrl.replace(/^http:\/\//i, 'https://'))  || null) : null;
+    const immediateSpine = spineUrl ? (loadedImageCache.get(spineUrl.replace(/^http:\/\//i, 'https://')) || null) : null;
 
     const pack = {
       front: buildSleeveFrontTexture(track, pal, immediateCover),
@@ -3491,14 +4077,14 @@
     GL.sleeveTexCache.set(key, pack);
     applySleeveTexToSlot(slot, pack);
 
-    const needCover = !immediateCover && track.artwork;
-    const needBack = !immediateBack && track.mbBackUrl;
-    const needSpine = !immediateSpine && track.mbSpineUrl;
+    const needCover = !immediateCover && frontUrl;
+    const needBack  = !immediateBack  && backUrl;
+    const needSpine = !immediateSpine && spineUrl;
     if (needCover || needBack || needSpine) {
       Promise.all([
-        needCover ? loadCorsImage(track.artwork) : Promise.resolve(immediateCover),
-        needBack ? loadCorsImage(track.mbBackUrl) : Promise.resolve(immediateBack),
-        needSpine ? loadCorsImage(track.mbSpineUrl) : Promise.resolve(immediateSpine),
+        needCover ? loadCorsImage(frontUrl) : Promise.resolve(immediateCover),
+        needBack  ? loadCorsImage(backUrl)  : Promise.resolve(immediateBack),
+        needSpine ? loadCorsImage(spineUrl) : Promise.resolve(immediateSpine),
       ]).then(([cImg, bImg, sImg]) => {
         if (!cImg && !bImg && !sImg) {
           if (needCover && isYtFallbackArt(track.artwork)) upgradeMeta(track, true);
@@ -3545,19 +4131,20 @@
   function applyVinylTextures(track, forceRebuild = false) {
     if (!GL.ready || !track) return;
     const spec = resolveVinylSpec(track);
+    const rset = getEffectiveRealSet(track);
     const tlLen = Array.isArray(track.tracklist) ? track.tracklist.length : 0;
-    const key = `${track.uid}|${track.artwork}|${track.mbMediumUrl || ''}|${spec.modeId}|${spec.style}|${spec.primary}|${tlLen}`;
+    const key = `${track.uid}|${track.artwork}|${rset.discUrl}|${rset.labelAUrl}|${rset.labelBUrl}|${spec.modeId}|${spec.style}|${spec.primary}|${tlLen}`;
     if (!forceRebuild && GL.activeVinylKey === key) return;
     GL.activeVinylKey = key;
 
-    const applyPack = (pack, isRealMediumLoaded) => {
+    const applyPack = (pack, isFullDiscScan) => {
       GL.vinylShaderMat.uniforms.uArtMap.value = pack.art;
       GL.vinylShaderMat.uniforms.uTrackSeed.value = (hashStr(track.uid || track.title) % 997) * 0.17;
       GL.vinylShaderMat.uniforms.uTranslucency.value = spec.translucency;
       GL.vinylShaderMat.uniforms.uPictureDisc.value = spec.style === 'picturedisc' ? 1.0 : 0.0;
       GL.vinylShaderMat.uniforms.uWaterFilled.value = spec.style === 'water' ? 1.0 : 0.0;
       GL.vinylShaderMat.uniforms.uGlitter.value = spec.style === 'glitter' ? 1.0 : 0.0;
-      GL.vinylShaderMat.uniforms.uRealScan.value = isRealMediumLoaded ? 1.0 : 0.0;
+      GL.vinylShaderMat.uniforms.uRealScan.value = isFullDiscScan ? 1.0 : 0.0;
       GL.vinylShaderMat.uniforms.uBaseColor.value.set(spec.style === 'black' ? '#121216' : spec.primary);
       GL.vinylEdgeMat.color.set(spec.style === 'water' ? '#b8cdd4' : (spec.style === 'black' ? '#0d0d10' : shadeHex(spec.primary, -34)));
       const tm = spec.thickMul || 1.0;
@@ -3571,9 +4158,10 @@
       if (GL.holeRingB)  GL.holeRingB.position.z  = -halfT - 0.0045;
       if (GL.hole)       GL.hole.position.z       =  halfT + 0.005;
       if (GL.holeB)      GL.holeB.position.z      = -halfT - 0.005;
-      // Hide synthetic center label when an actual scanned Cover Art Archive physical vinyl disc is loaded (it already has the real printed label!)
-      GL.labelMesh.visible = !isRealMediumLoaded;
-      GL.labelMeshB.visible = !isRealMediumLoaded;
+      // Show 3D center labels whenever NOT rendering a full-disc photo (or if we have explicit real Side A/B label scans!)
+      const hideLabelForFullDisc = isFullDiscScan && !pack.hasRealLabel;
+      GL.labelMesh.visible  = !hideLabelForFullDisc;
+      GL.labelMeshB.visible = !hideLabelForFullDisc;
       GL.labelMat.map = pack.label;
       GL.labelMat.needsUpdate = true;
       GL.labelMatB.map = pack.labelB;
@@ -3582,19 +4170,31 @@
 
     if (!forceRebuild && GL.vinylTexCache.has(key)) {
       const c = GL.vinylTexCache.get(key);
-      applyPack(c, c.isRealMedium);
+      applyPack(c, c.isFullDiscScan);
       return;
     }
 
-    const coverImg = loadedImageCache.get((track.artwork || '').replace(/^http:\/\//i, 'https://')) || null;
-    const mediumImg = (spec.useRealScan && track.mbMediumUrl) ? (loadedImageCache.get(track.mbMediumUrl) || null) : null;
-    const isRealMedium = Boolean(spec.useRealScan && mediumImg);
+    const getCached = u => u ? (loadedImageCache.get(u.replace(/^http:\/\//i, 'https://')) || null) : null;
+    const coverImg  = getCached(track.artwork);
+    let labelAImg   = getCached(rset.labelAUrl);
+    let labelBImg   = getCached(rset.labelBUrl);
+    const rawDiscImg = getCached(rset.discUrl);
+
+    // Smart classification for any user-searched album: CAA Medium scans are often 100mm Center Labels rather than full 300mm discs!
+    let fullDiscImg = null;
+    if (rawDiscImg && spec.useRealScan) {
+      if (classifyMediumScan(rawDiscImg) === 'disc') fullDiscImg = rawDiscImg;
+      else if (!labelAImg) labelAImg = rawDiscImg;
+    }
+    const isFullDiscScan = Boolean(spec.useRealScan && fullDiscImg);
+    const hasRealLabel = Boolean(labelAImg || labelBImg);
 
     const pack = {
-      art: buildVinylArtTexture(track, spec, coverImg, mediumImg),
-      label: buildCenterLabelTexture(track, spec, coverImg, 'A'),
-      labelB: buildCenterLabelTexture(track, spec, coverImg, 'B'),
-      isRealMedium
+      art: buildVinylArtTexture(track, spec, coverImg, fullDiscImg),
+      label: buildCenterLabelTexture(track, spec, coverImg, 'A', labelAImg),
+      labelB: buildCenterLabelTexture(track, spec, coverImg, 'B', labelBImg || labelAImg),
+      isFullDiscScan,
+      hasRealLabel,
     };
     if (GL.vinylTexCache.size >= 10) {
       const oldest = GL.vinylTexCache.keys().next().value;
@@ -3603,16 +4203,20 @@
       GL.vinylTexCache.delete(oldest);
     }
     GL.vinylTexCache.set(key, pack);
-    applyPack(pack, isRealMedium);
+    applyPack(pack, isFullDiscScan);
 
-    const needCover = !coverImg && track.artwork;
-    const needMedium = spec.useRealScan && track.mbMediumUrl && !mediumImg;
-    if (needCover || needMedium) {
+    const needCover  = !coverImg && track.artwork;
+    const needLabelA = rset.labelAUrl && !getCached(rset.labelAUrl);
+    const needLabelB = rset.labelBUrl && !getCached(rset.labelBUrl);
+    const needDisc   = spec.useRealScan && rset.discUrl && !rawDiscImg;
+    if (needCover || needLabelA || needLabelB || needDisc) {
       Promise.all([
-        needCover ? loadCorsImage(track.artwork) : Promise.resolve(coverImg),
-        needMedium ? loadCorsImage(track.mbMediumUrl) : Promise.resolve(mediumImg),
-      ]).then(([cImg, mImg]) => {
-        if (!cImg && !mImg) return;
+        needCover  ? loadCorsImage(track.artwork)  : Promise.resolve(coverImg),
+        needLabelA ? loadCorsImage(rset.labelAUrl) : Promise.resolve(labelAImg),
+        needLabelB ? loadCorsImage(rset.labelBUrl) : Promise.resolve(labelBImg),
+        needDisc   ? loadCorsImage(rset.discUrl)   : Promise.resolve(rawDiscImg),
+      ]).then(([cImg, laImg, lbImg, dImg]) => {
+        if (!cImg && !laImg && !lbImg && !dImg) return;
         if (cImg && track.artwork) paletteCache.set(track.artwork, extractPaletteFromImage(cImg, hashStr(track.uid)));
         const cur = activeTrackForVisual();
         if (cur && cur.uid === track.uid) {
@@ -3627,15 +4231,18 @@
   function applyInsertTextures(track, forceRebuild = false) {
     if (!GL.ready || !track || !GL.insertFrontMat) return;
     const spec = resolveVinylSpec(track);
+    const rset = getEffectiveRealSet(track);
     const tlLen = Array.isArray(track.tracklist) ? track.tracklist.length : 0;
     const notesLen = (track.albumNotes || '').length;
-    const key = `${track.uid}|${track.artwork}|${track.mbInsertUrl || ''}|${track.artistImageUrl || ''}|${tlLen}|${notesLen}|${spec.label}`;
+    const key = `${track.uid}|${track.artwork}|${rset.insertFrontUrl}|${rset.insertBackUrl}|${track.artistImageUrl || ''}|${tlLen}|${notesLen}|${spec.label}`;
     if (!forceRebuild && GL.activeInsertKey === key) return;
     GL.activeInsertKey = key;
 
     const applyPack = pack => {
       GL.insertFrontMat.map = pack.front; GL.insertFrontMat.needsUpdate = true;
       GL.insertBackMat.map  = pack.back;  GL.insertBackMat.needsUpdate = true;
+      GL.insertAspectFront  = (pack.front && pack.front.userData && pack.front.userData.aspect) || 1.0;
+      GL.insertAspectBack   = (pack.back  && pack.back.userData  && pack.back.userData.aspect)  || 1.0;
     };
 
     if (!forceRebuild && GL.insertTexCache.has(key)) {
@@ -3644,13 +4251,15 @@
     }
 
     const pal = getTrackPalette(track);
-    const coverImg  = loadedImageCache.get((track.artwork || '').replace(/^http:\/\//i, 'https://')) || null;
-    const insertImg = track.mbInsertUrl ? (loadedImageCache.get(track.mbInsertUrl) || null) : null;
-    const artistImg = track.artistImageUrl ? (loadedImageCache.get(track.artistImageUrl.replace(/^http:\/\//i, 'https://')) || null) : null;
+    const getCached = u => u ? (loadedImageCache.get(u.replace(/^http:\/\//i, 'https://')) || null) : null;
+    const coverImg  = getCached(track.artwork);
+    const insFImg   = getCached(rset.insertFrontUrl);
+    const insBImg   = getCached(rset.insertBackUrl);
+    const artistImg = getCached(track.artistImageUrl);
 
     const pack = {
-      front: buildInnerInsertTexture(track, pal, spec, coverImg, insertImg, artistImg, 'front'),
-      back:  buildInnerInsertTexture(track, pal, spec, coverImg, insertImg, artistImg, 'back'),
+      front: buildInnerInsertTexture(track, pal, spec, coverImg, insFImg, artistImg, 'front'),
+      back:  buildInnerInsertTexture(track, pal, spec, coverImg, insBImg, artistImg, 'back'),
     };
     if (GL.insertTexCache.size >= 8) {
       const oldest = GL.insertTexCache.keys().next().value;
@@ -3661,16 +4270,18 @@
     GL.insertTexCache.set(key, pack);
     applyPack(pack);
 
-    const needCover = !coverImg && track.artwork;
-    const needIns = !insertImg && track.mbInsertUrl;
-    const needArtist = !artistImg && track.artistImageUrl;
-    if (needCover || needIns || needArtist) {
+    const needCover  = !coverImg && track.artwork;
+    const needInsF   = rset.insertFrontUrl && !insFImg;
+    const needInsB   = rset.insertBackUrl  && !insBImg;
+    const needArtist = track.artistImageUrl && !artistImg;
+    if (needCover || needInsF || needInsB || needArtist) {
       Promise.all([
-        needCover ? loadCorsImage(track.artwork) : Promise.resolve(coverImg),
-        needIns ? loadCorsImage(track.mbInsertUrl) : Promise.resolve(insertImg),
+        needCover  ? loadCorsImage(track.artwork)        : Promise.resolve(coverImg),
+        needInsF   ? loadCorsImage(rset.insertFrontUrl)  : Promise.resolve(insFImg),
+        needInsB   ? loadCorsImage(rset.insertBackUrl)   : Promise.resolve(insBImg),
         needArtist ? loadCorsImage(track.artistImageUrl) : Promise.resolve(artistImg),
-      ]).then(([cImg, iImg, aImg]) => {
-        if (!cImg && !iImg && !aImg) return;
+      ]).then(([cImg, ifImg, ibImg, aImg]) => {
+        if (!cImg && !ifImg && !ibImg && !aImg) return;
         const cur = activeTrackForVisual();
         if (cur && cur.uid === track.uid) applyInsertTextures(cur, true);
       });
@@ -3726,6 +4337,8 @@
     GL.orbitX = lerp(GL.orbitX, GL.orbitTargetX, orbitK);
     GL.insertSlide = lerp(GL.insertSlide, (state.view === 'detail' && GL.inspectMode === 'inside') ? 1.0 : 0.0, orbitK);
     GL.vinylFocus  = lerp(GL.vinylFocus,  (state.view === 'detail' && GL.inspectMode === 'vinyl')  ? 1.0 : 0.0, orbitK);
+    GL.fsBlend     = lerp(GL.fsBlend,     (state.view === 'detail' && state.inspectFullScreen)    ? 1.0 : 0.0, orbitK);
+    GL.fsZoom      = lerp(GL.fsZoom,      state.inspectFullScreen ? GL.fsZoomTarget : 1.0, orbitK);
     if (GL.reinsertAnim > 0) GL.reinsertAnim = Math.max(0, GL.reinsertAnim - dt * 2.4);
     const reinsertDip = Math.sin(GL.reinsertAnim * Math.PI);
 
@@ -3830,15 +4443,27 @@
       GL.vinylGroup.visible = vp.opacity > 0.02;
     }
 
-    /* ---------- VIEW 2: DETAIL (Front/Back 360° + Solo Inside 360° + Solo Vinyl 360°) ---------- */
+    /* ---------- VIEW 2: DETAIL + FULL-SCREEN 360° MACRO INSPECTION ---------- */
     else if (view === 'detail') {
       GL.deckOpacity = lerp(GL.deckOpacity, 0, kPose);
 
       const slotRect = $('dtPreviewSlot').getBoundingClientRect();
-      const slotW = worldForRect(slotRect, 1.6);
-      const pkgScale = clamp(Math.min(slotW.h * 0.94, (slotW.w * 0.94) / 1.62) / SLEEVE_SIZE, 0.28, 1.15);
-      const soloInsScale = clamp(Math.min(slotW.h * 0.96, slotW.w * 0.94) / SLEEVE_SIZE, 0.32, 1.28);
-      const soloVinScale = clamp(Math.min(slotW.h * 0.95, slotW.w * 0.92) / (VINYL_RAD * 2), 0.34, 1.32);
+      const fsRect = { left: 16, top: 72, width: Math.max(200, GL.width - 32), height: Math.max(220, GL.height - 178) };
+      const targetZ = lerp(1.60, 2.20, GL.fsBlend);
+      const slotW = worldForRect(slotRect, targetZ);
+      const fsW   = worldForRect(fsRect, targetZ);
+      const viewX = lerp(slotW.x, fsW.x, GL.fsBlend);
+      const viewY = lerp(slotW.y, fsW.y, GL.fsBlend);
+      const availW = lerp(slotW.w, fsW.w, GL.fsBlend);
+      const availH = lerp(slotW.h, fsW.h, GL.fsBlend);
+      const zoomMul = lerp(1.0, GL.fsZoom, GL.fsBlend);
+
+      const facingInsBack = Math.cos(GL.orbitY) < 0;
+      const insAspect = clamp(facingInsBack ? GL.insertAspectBack : GL.insertAspectFront, 1.0, 2.05);
+
+      const pkgScale = clamp(Math.min(availH * 0.90, (availW * 0.92) / 1.62) / SLEEVE_SIZE, 0.28, 1.75) * zoomMul;
+      const soloInsScale = clamp(Math.min(availH * 0.92, (availW * 0.94) / insAspect) / SLEEVE_SIZE, 0.30, 1.85) * zoomMul;
+      const soloVinScale = clamp(Math.min(availH * 0.92, availW * 0.90) / (VINYL_RAD * 2), 0.32, 1.90) * zoomMul;
 
       const centerSlot = GL.sleeves[centerSlotIdx];
       const track = state.library[state.shelfIndex] || state.library[0];
@@ -3855,22 +4480,31 @@
         if (nextOp < 0.025) s.group.visible = false;
       }
 
-      const scrollFade = smoothstep(-slotRect.height * 0.7, slotRect.height * 0.15, slotRect.bottom);
+      const rawScrollFade = smoothstep(-slotRect.height * 0.7, slotRect.height * 0.15, slotRect.bottom);
+      const scrollFade = lerp(rawScrollFade, 1.0, GL.fsBlend);
       const soloBlend = clamp(Math.max(GL.insertSlide, GL.vinylFocus), 0, 1);
 
+      // Single rigid assembly pivot — ONLY the pivot smooths into view; jacket & vinyl rotate rigidly together with ZERO differential lag!
+      const piv = GL.pkgPivot;
+      const pivK = Math.min(1, kPose * 1.85);
+      piv.x = lerp(piv.x, viewX, pivK);
+      piv.y = lerp(piv.y, viewY, Math.min(1, kPose * 2.2));
+      piv.z = lerp(piv.z, targetZ, pivK);
+      piv.scale = lerp(piv.scale, pkgScale, kPose * 1.4);
+
       const dp = GL.detailSleevePose;
-      dp.scale = lerp(dp.scale, pkgScale, kPose);
+      dp.scale = piv.scale;
       dp.baseRy = lerp(dp.baseRy, -0.04 * (1.0 - soloBlend), kPose);
-      dp.rx = lerp(dp.rx, 0.025 + GL.orbitX + GL.tiltX * 0.22, kPose * 1.4);
+      dp.rx = lerp(dp.rx, 0.025 + GL.orbitX + GL.tiltX * 0.22, kPose * 1.5);
       dp.ry = dp.baseRy + GL.orbitY + GL.tiltY * 0.24;
 
+      // Exact rigid shared rotation for Jacket & Peeking Vinyl (prevents vinyl from EVER popping outside the cover!)
       const assemblyRot = new THREE.Euler(dp.rx, dp.ry, 0, 'XYZ');
       const jacketLocalX = (-0.28 - soloBlend * 0.55) * SLEEVE_SIZE * dp.scale;
       const jacketOffset = new THREE.Vector3(jacketLocalX, 0, -soloBlend * 0.8).applyEuler(assemblyRot);
-
-      dp.x = lerp(dp.x, slotW.x + jacketOffset.x, Math.min(1, kPose * 1.45));
-      dp.y = lerp(dp.y, slotW.y + jacketOffset.y, Math.min(1, kPose * 2.2));
-      dp.z = lerp(dp.z, 1.6 + jacketOffset.z, Math.min(1, kPose * 1.45));
+      dp.x = piv.x + jacketOffset.x;
+      dp.y = piv.y + jacketOffset.y;
+      dp.z = piv.z + jacketOffset.z;
 
       const jacketOp = scrollFade * clamp(1.0 - soloBlend * 1.65, 0, 1);
       centerSlot.group.visible = jacketOp > 0.015;
@@ -3888,41 +4522,36 @@
       const faceReady = smoothstep(0.55, 0.08, Math.abs(dp.baseRy));
       GL.pullOutProgress = lerp(GL.pullOutProgress, faceReady, kPose * 0.9);
 
-      // 1) SOLO 360° PRINTED INNER SLEEVE ("Inside · 360°" mode — full 12"x12" sheet centered & freely rotatable!)
+      // 1) SOLO 360° PRINTED INNER SLEEVE / OPEN GATEFOLD ("Inside · 360°" mode — respects wide 2:1 gatefolds!)
       if (GL.insertGroup) {
         const insOp = scrollFade * smoothstep(0.04, 0.28, GL.insertSlide);
         GL.insertGroup.visible = insOp > 0.015;
         if (GL.insertGroup.visible) {
-          const insX = lerp(slotW.x + SLEEVE_SIZE * 0.20 * dp.scale, slotW.x, GL.insertSlide);
-          const insZ = lerp(1.3, 1.82, GL.insertSlide);
+          const insX = lerp(piv.x + SLEEVE_SIZE * 0.20 * dp.scale, piv.x, GL.insertSlide);
+          const insZ = lerp(piv.z - 0.3, piv.z + 0.20, GL.insertSlide);
           const insSc = lerp(dp.scale * 0.90, soloInsScale, GL.insertSlide);
-          GL.insertGroup.position.set(insX, slotW.y, insZ);
+          GL.insertGroup.position.set(insX, piv.y, insZ);
           GL.insertGroup.rotation.copy(assemblyRot);
-          GL.insertGroup.scale.setScalar(insSc);
+          GL.insertGroup.scale.set(insSc * insAspect, insSc, insSc);
           GL.insertFrontMat.opacity = insOp;
           GL.insertBackMat.opacity  = insOp;
           GL.insertEdgeMat.opacity  = insOp;
         }
       }
 
-      // 2) DOUBLE-SIDED 3D VINYL (Peeks behind jacket in Front/Back; glides solo to center at macro scale in "Vinyl · 360°"!)
+      // 2) DOUBLE-SIDED 3D VINYL (Strictly coplanar inside jacket in Front/Back; glides smoothly to macro center in "Vinyl · 360°"!)
       const pullAmount = (0.56 - reinsertDip * 0.42) * GL.pullOutProgress;
       const pkgRight = new THREE.Vector3(SLEEVE_SIZE * pullAmount * dp.scale, 0, 0).applyEuler(assemblyRot);
       const pkgVinX = dp.x + pkgRight.x;
       const pkgVinY = dp.y + pkgRight.y;
       const pkgVinZ = dp.z + pkgRight.z;
 
-      const targetVinX = lerp(pkgVinX, slotW.x, GL.vinylFocus);
-      const targetVinY = lerp(pkgVinY, slotW.y, GL.vinylFocus);
-      const targetVinZ = lerp(pkgVinZ, 1.84, GL.vinylFocus);
-      const targetVinSc = lerp(dp.scale, soloVinScale, GL.vinylFocus);
-
-      vp.x = lerp(vp.x, targetVinX, Math.min(1, kPose * 1.8));
-      vp.y = lerp(vp.y, targetVinY, Math.min(1, kPose * 2.2));
-      vp.z = lerp(vp.z, targetVinZ, Math.min(1, kPose * 1.8));
+      vp.x = lerp(pkgVinX, piv.x, GL.vinylFocus);
+      vp.y = lerp(pkgVinY, piv.y, GL.vinylFocus);
+      vp.z = lerp(pkgVinZ, piv.z + 0.22, GL.vinylFocus);
       vp.rx = dp.rx;
       vp.ry = dp.ry;
-      vp.scale = lerp(vp.scale, targetVinSc, Math.min(1, kPose * 1.6));
+      vp.scale = lerp(dp.scale, soloVinScale, GL.vinylFocus);
 
       const vinHideForInside = clamp(1.0 - GL.insertSlide * 1.85, 0, 1);
       vp.opacity = scrollFade * smoothstep(0.02, 0.16, GL.pullOutProgress) * vinHideForInside;
@@ -4006,21 +4635,22 @@
      8. STATE, PERSISTENCE & CURATED REAL-WORLD STARTER CRATE
      ========================================================================== */
   const KEYS = {
-    settings:  'luup_settings_v7',
-    library:   'luup_library_v7',
-    liked:     'luup_liked_v7',
-    session:   'luup_session_v7',
-    pressings: 'luup_pressings_v7',
-    cover:     'luup_cover_cache_v7',
-    wiki:      'luup_wiki_cache_v7',
-    mb:        'luup_mb_cache_v7',
-    seeded:    'luup_seeded_v7',
+    settings:  'luup_settings_v8',
+    library:   'luup_library_v8',
+    liked:     'luup_liked_v8',
+    session:   'luup_session_v8',
+    pressings: 'luup_pressings_v8',
+    cover:     'luup_cover_cache_v8',
+    wiki:      'luup_wiki_cache_v8',
+    mb:        'luup_mb_cache_v8',
+    seeded:    'luup_seeded_v8',
   };
 
   const state = {
     settings: { officialOnly: true, shuffle: false, repeat: 'all', volume: 85 },
     library: [], likedUids: [], pressings: {},
     shelfIndex: 0, view: 'shelf', prevViewBeforePlayer: 'detail',
+    inspectFullScreen: false,
     addMode: 'search', searchResults: [], searchQuery: '',
     queue: [], queueIndex: 0,
     activeEngine: 'AUDIO', isPlaying: false, hasLoadedTrack: false,
@@ -4507,7 +5137,9 @@
   function showView(name) {
     const prev = state.view;
     state.view = name;
+    if (document.activeElement && typeof document.activeElement.blur === 'function') document.activeElement.blur();
     GL.tiltTargetX = 0; GL.tiltTargetY = 0;
+    if (name !== 'detail' && state.inspectFullScreen) toggleInspectFullScreen(false, true);
     [['shelf', 'shelfView', 'bdShelf'], ['detail', 'detailView', 'bdDetail'], ['player', 'playerView', 'bdPlayer']].forEach(([n, vid, bdid]) => {
       $(vid).classList.toggle('hide', n !== name);
       $(bdid).classList.toggle('active', n === name);
@@ -4515,9 +5147,11 @@
 
     const centerSlotIdx = Math.floor(MAX_COVER_SLOTS / 2);
     if (name === 'detail') {
+      toggleInspectFullScreen(false, true);
       setInspectMode('front', true);
       if (prev === 'shelf' && GL.ready && GL.sleeves[centerSlotIdx]) {
         const s = GL.sleeves[centerSlotIdx].group;
+        GL.pkgPivot.x = s.position.x; GL.pkgPivot.y = s.position.y; GL.pkgPivot.z = s.position.z; GL.pkgPivot.scale = s.scale.x;
         GL.detailSleevePose.x = s.position.x; GL.detailSleevePose.y = s.position.y; GL.detailSleevePose.z = s.position.z;
         GL.detailSleevePose.rx = s.rotation.x; GL.detailSleevePose.ry = s.rotation.y; GL.detailSleevePose.baseRy = s.rotation.y;
         GL.detailSleevePose.scale = s.scale.x;
@@ -4538,13 +5172,44 @@
     // Removed artificial circular eclipse halo on shelf per design direction for natural gallery lighting.
   }
 
+  function paintFsMeta() {
+    const t = selectedTrack(); if (!t) return;
+    const spec = resolveVinylSpec(t);
+    const ft = $('fsTitle'), fs = $('fsSub'), fz = $('fsZoomVal');
+    if (ft) ft.textContent = `${t.artist || ''} — ${displayAlbumName(t.album || t.title)}`;
+    if (fs) {
+      const modeName = GL.inspectMode === 'inside' ? 'INNER SLEEVE · 360°' : GL.inspectMode === 'vinyl' ? 'VINYL DISC · 360°' : GL.inspectMode === 'back' ? 'BACK JACKET · 360°' : 'FRONT PACKAGE · 360°';
+      fs.textContent = `${spec.label.toUpperCase()}  ·  ${modeName}`;
+    }
+    if (fz) fz.textContent = `${GL.fsZoomTarget.toFixed(1)}×`;
+  }
+
+  window.toggleInspectFullScreen = function (open, instant = false) {
+    const next = typeof open === 'boolean' ? open : !state.inspectFullScreen;
+    state.inspectFullScreen = (state.view === 'detail') && next;
+    document.body.classList.toggle('inspect-fs', state.inspectFullScreen);
+    const hud = $('fsInspectHud');
+    if (hud) hud.setAttribute('aria-hidden', state.inspectFullScreen ? 'false' : 'true');
+    GL.fsZoomTarget = 1.0;
+    if (instant) { GL.fsBlend = state.inspectFullScreen ? 1.0 : 0.0; GL.fsZoom = 1.0; }
+    paintFsMeta();
+  };
+
+  window.adjustInspectZoom = function (delta) {
+    GL.fsZoomTarget = clamp(Math.round((GL.fsZoomTarget + delta) * 20) / 20, 0.75, 2.25);
+    const fz = $('fsZoomVal');
+    if (fz) fz.textContent = `${GL.fsZoomTarget.toFixed(1)}×`;
+  };
+
   window.setInspectMode = function (mode, instant = false) {
     const valid = (mode === 'back' || mode === 'inside' || mode === 'vinyl') ? mode : 'front';
     const sameSolo = !instant && GL.inspectMode === valid && (valid === 'inside' || valid === 'vinyl');
     GL.inspectMode = valid;
     ['Front', 'Back', 'Inside', 'Vinyl'].forEach(k => {
-      const btn = $('dtMode' + k);
-      if (btn) btn.classList.toggle('active', k.toLowerCase() === valid);
+      const active = k.toLowerCase() === valid;
+      const b1 = $('dtMode' + k), b2 = $('fsMode' + k);
+      if (b1) b1.classList.toggle('active', active);
+      if (b2) b2.classList.toggle('active', active);
     });
     if (sameSolo) {
       // Tap active Inside · 360° or Vinyl · 360° again to smoothly flip 180° between Front/Back or Side A/B!
@@ -4570,8 +5235,9 @@
     if (hint) {
       if (valid === 'inside') hint.textContent = 'DRAG INNER SLEEVE TO ROTATE 360° · TAP INSIDE AGAIN TO FLIP';
       else if (valid === 'vinyl') hint.textContent = 'DRAG VINYL TO INSPECT 360° · TAP VINYL AGAIN FOR SIDE A / B';
-      else hint.textContent = 'DRAG RECORD TO ROTATE 360°';
+      else hint.textContent = 'DRAG RECORD TO ROTATE 360° · TAP EXPAND FOR FULL SCREEN';
     }
+    paintFsMeta();
     const t = selectedTrack();
     if (t && valid === 'inside') { applyInsertTextures(t); fetchAlbumTracklist(t); }
     if (t && (valid === 'back' || valid === 'vinyl')) { applyVinylTextures(t); fetchAlbumTracklist(t); }
@@ -4868,40 +5534,88 @@
       bdPhoto.style.transform = `translate3d(0, ${-Math.min(y * 0.28, 120)}px, 0) scale(${scale})`;
     }, { passive: true });
 
-    const slot = $('dtPreviewSlot');
-    let inspecting = false, sx = 0, sy = 0, startOrbitY = 0, startOrbitX = 0;
-    slot.addEventListener('pointerdown', e => {
-      inspecting = true; sx = e.clientX; sy = e.clientY;
-      startOrbitY = GL.orbitTargetY; startOrbitX = GL.orbitTargetX;
-      GL.tiltTargetX = 0; GL.tiltTargetY = 0;
-      slot.classList.add('tilting');
-      try { slot.setPointerCapture(e.pointerId); } catch (err) {}
-    });
-    slot.addEventListener('pointermove', e => {
-      if (state.view !== 'detail') return;
-      if (inspecting) {
-        // Continuous 360° horizontal orbit + vertical tilt across Package, Inside Sleeve, and Solo Vinyl!
-        GL.orbitTargetY = startOrbitY + (e.clientX - sx) * 0.0115;
-        GL.orbitTargetX = clamp(startOrbitX + (e.clientY - sy) * 0.006, -0.58, 0.58);
-        if (GL.inspectMode === 'front' || GL.inspectMode === 'back') {
-          const facingBack = Math.cos(GL.orbitTargetY) < 0;
-          const bf = $('dtModeFront'), bb = $('dtModeBack');
+    const syncFrontBackHighlight = () => {
+      if (GL.inspectMode === 'front' || GL.inspectMode === 'back') {
+        const facingBack = Math.cos(GL.orbitTargetY) < 0;
+        ['dtMode', 'fsMode'].forEach(pref => {
+          const bf = $(pref + 'Front'), bb = $(pref + 'Back');
           if (bf) bf.classList.toggle('active', !facingBack);
           if (bb) bb.classList.toggle('active', facingBack);
-        }
-      } else {
-        const r = slot.getBoundingClientRect();
-        GL.tiltTargetY = clamp((((e.clientX - r.left) / Math.max(1, r.width)) * 2 - 1) * 0.35, -0.4, 0.4);
-        GL.tiltTargetX = clamp((((e.clientY - r.top) / Math.max(1, r.height)) * 2 - 1) * 0.28, -0.35, 0.35);
+        });
       }
-    });
-    const endInspect = () => {
-      inspecting = false; slot.classList.remove('tilting');
-      GL.tiltTargetX = 0; GL.tiltTargetY = 0;
     };
-    slot.addEventListener('pointerup', endInspect);
-    slot.addEventListener('pointercancel', endInspect);
-    slot.addEventListener('pointerleave', () => { if (!inspecting) { GL.tiltTargetX = 0; GL.tiltTargetY = 0; } });
+
+    const bindOrbitSurface = (el, isFullScreenSurface) => {
+      if (!el) return;
+      const pts = new Map();
+      let inspecting = false, sx = 0, sy = 0, startOrbitY = 0, startOrbitX = 0;
+      let pinchDist0 = 0, pinchZoom0 = 1.0;
+
+      el.addEventListener('pointerdown', e => {
+        pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+        if (pts.size === 2 && isFullScreenSurface) {
+          const [a, b] = Array.from(pts.values());
+          pinchDist0 = Math.hypot(a.x - b.x, a.y - b.y);
+          pinchZoom0 = GL.fsZoomTarget;
+          inspecting = false;
+        } else {
+          inspecting = true; sx = e.clientX; sy = e.clientY;
+          startOrbitY = GL.orbitTargetY; startOrbitX = GL.orbitTargetX;
+          GL.tiltTargetX = 0; GL.tiltTargetY = 0;
+          el.classList.add('tilting');
+        }
+        try { el.setPointerCapture(e.pointerId); } catch (err) {}
+      });
+      el.addEventListener('pointermove', e => {
+        if (state.view !== 'detail') return;
+        if (pts.has(e.pointerId)) pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+        if (pts.size === 2 && isFullScreenSurface && pinchDist0 > 10) {
+          const [a, b] = Array.from(pts.values());
+          const d = Math.hypot(a.x - b.x, a.y - b.y);
+          GL.fsZoomTarget = clamp(pinchZoom0 * (d / pinchDist0), 0.75, 2.25);
+          const fz = $('fsZoomVal'); if (fz) fz.textContent = `${GL.fsZoomTarget.toFixed(1)}×`;
+          return;
+        }
+        if (inspecting) {
+          const sens = isFullScreenSurface ? 0.0095 : 0.0115;
+          GL.orbitTargetY = startOrbitY + (e.clientX - sx) * sens;
+          GL.orbitTargetX = clamp(startOrbitX + (e.clientY - sy) * 0.0055, -0.62, 0.62);
+          syncFrontBackHighlight();
+        } else if (!isFullScreenSurface) {
+          const r = el.getBoundingClientRect();
+          GL.tiltTargetY = clamp((((e.clientX - r.left) / Math.max(1, r.width)) * 2 - 1) * 0.35, -0.4, 0.4);
+          GL.tiltTargetX = clamp((((e.clientY - r.top) / Math.max(1, r.height)) * 2 - 1) * 0.28, -0.35, 0.35);
+        }
+      });
+      const endInspect = e => {
+        if (e && e.pointerId != null) pts.delete(e.pointerId);
+        if (pts.size < 2) pinchDist0 = 0;
+        if (pts.size === 0) {
+          inspecting = false; el.classList.remove('tilting');
+          GL.tiltTargetX = 0; GL.tiltTargetY = 0;
+        }
+      };
+      el.addEventListener('pointerup', endInspect);
+      el.addEventListener('pointercancel', endInspect);
+      el.addEventListener('pointerleave', () => { if (!inspecting && pts.size === 0) { GL.tiltTargetX = 0; GL.tiltTargetY = 0; } });
+
+      if (isFullScreenSurface) {
+        el.addEventListener('wheel', e => {
+          if (!state.inspectFullScreen) return;
+          e.preventDefault();
+          adjustInspectZoom(-Math.sign(e.deltaY) * 0.14);
+        }, { passive: false });
+        el.addEventListener('dblclick', () => {
+          GL.fsZoomTarget = GL.fsZoomTarget > 1.15 ? 1.0 : 1.65;
+          const fz = $('fsZoomVal'); if (fz) fz.textContent = `${GL.fsZoomTarget.toFixed(1)}×`;
+        });
+      } else {
+        el.addEventListener('dblclick', () => { if (state.view === 'detail') toggleInspectFullScreen(true); });
+      }
+    };
+
+    bindOrbitSurface($('dtPreviewSlot'), false);
+    bindOrbitSurface($('fsDragStage'), true);
   }
 
   /* ==========================================================================
@@ -5074,7 +5788,8 @@
       if (tag === 'input' || tag === 'textarea') { if (e.key === 'Escape' && $('addScrim').classList.contains('open')) closeAddSheet(); return; }
       if ($('addScrim').classList.contains('open')) { if (e.key === 'Escape') closeAddSheet(); return; }
       if (e.key === ' ') { e.preventDefault(); togglePlayPause(); }
-      else if (e.key === 'Escape' || e.key === 'Backspace') { e.preventDefault(); if (state.view === 'player') backFromPlayer(); else if (state.view === 'detail') backToShelf(); }
+      else if (e.key === 'Escape' || e.key === 'Backspace') { e.preventDefault(); if (state.inspectFullScreen) toggleInspectFullScreen(false); else if (state.view === 'player') backFromPlayer(); else if (state.view === 'detail') backToShelf(); }
+      else if ((e.key === 'f' || e.key === 'F') && state.view === 'detail') { e.preventDefault(); toggleInspectFullScreen(); }
       else if (e.key === 'ArrowRight') { e.preventDefault(); if (state.view === 'player') nextTrack(false); else if (state.view === 'shelf') stepShelf(1); }
       else if (e.key === 'ArrowLeft') { e.preventDefault(); if (state.view === 'player') prevTrack(); else if (state.view === 'shelf') stepShelf(-1); }
       else if (e.key === 'ArrowUp') { e.preventDefault(); if (state.view === 'player') adjustVolume(state.settings.volume + 5); }
