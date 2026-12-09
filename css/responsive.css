@@ -1,0 +1,223 @@
+/* ========================================================================
+   PART 2: FULL 4-EDGE SAFE AREAS (iPhone Duo Right-Side Dock & Landscape Notches)
+   ======================================================================== */
+.topbar {
+  padding-left: max(clamp(16px, 4vw, 32px), calc(12px + env(safe-area-inset-left, 0px)));
+  padding-right: max(clamp(16px, 4vw, 32px), calc(12px + env(safe-area-inset-right, 0px)));
+}
+.dt-head {
+  padding: env(safe-area-inset-top, 0px)
+    max(clamp(16px, 4vw, 28px), calc(12px + env(safe-area-inset-right, 0px)))
+    0
+    max(clamp(16px, 4vw, 28px), calc(12px + env(safe-area-inset-left, 0px)));
+}
+.pl-head {
+  padding-left: max(clamp(16px, 4vw, 32px), calc(12px + env(safe-area-inset-left, 0px)));
+  padding-right: max(clamp(16px, 4vw, 32px), calc(12px + env(safe-area-inset-right, 0px)));
+}
+.shelf-dock {
+  padding-left: max(20px, calc(12px + env(safe-area-inset-left, 0px)));
+  padding-right: max(20px, calc(12px + env(safe-area-inset-right, 0px)));
+}
+.dt-sheet {
+  padding-left: max(clamp(18px, 5vw, 44px), calc(14px + env(safe-area-inset-left, 0px)));
+  padding-right: max(clamp(18px, 5vw, 44px), calc(14px + env(safe-area-inset-right, 0px)));
+}
+.pl-foot {
+  padding-left: max(22px, calc(14px + env(safe-area-inset-left, 0px)));
+  padding-right: max(22px, calc(14px + env(safe-area-inset-right, 0px)));
+}
+#fsInspectHud .fs-top {
+  left: max(clamp(14px, 4vw, 32px), calc(12px + env(safe-area-inset-left, 0px)));
+  right: max(clamp(14px, 4vw, 32px), calc(12px + env(safe-area-inset-right, 0px)));
+}
+#fsInspectHud .fs-bottom {
+  padding-left: env(safe-area-inset-left, 0px);
+  padding-right: env(safe-area-inset-right, 0px);
+  max-width: calc(100vw - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px) - 16px);
+}
+
+/* ========================================================================
+   CREASE-SAFE DUAL-PANE LAYOUT (Unfolded Foldables: iPhone Duo 7.6", Z Fold Inner & Landscape)
+   Supports both Safari/iPhone Duo media query AND CSS Viewport Segments API!
+   ======================================================================== */
+@media (min-width: 680px) and (min-aspect-ratio: 1.05 / 1) {
+  .dt-scroll {
+    overflow: hidden;
+    display: grid;
+    grid-template-columns: minmax(320px, 47%) 1fr;
+    column-gap: clamp(14px, 2.6vw, 32px);
+    align-items: stretch;
+  }
+  .dt-hero-spacer {
+    height: 100%;
+    overflow: hidden;
+    justify-content: center;
+    padding: calc(64px + env(safe-area-inset-top, 0px))
+      clamp(10px, 1.8vw, 22px)
+      calc(18px + env(safe-area-inset-bottom, 0px))
+      max(16px, calc(12px + env(safe-area-inset-left, 0px)));
+  }
+  .dt-preview-slot {
+    width: 100%;
+    max-width: 470px;
+    height: clamp(200px, 48dvh, 420px);
+  }
+  .dt-hero-controls { max-width: 100%; }
+  .dt-sheet {
+    height: 100%;
+    overflow-y: auto;
+    overflow-x: hidden;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(255, 255, 255, 0.16) transparent;
+    background: linear-gradient(180deg, rgba(9, 9, 11, 0.62) 0%, rgba(9, 9, 11, 0.94) 96px, #09090b 180px);
+    padding: calc(74px + env(safe-area-inset-top, 0px))
+      max(clamp(18px, 3vw, 40px), calc(14px + env(safe-area-inset-right, 0px)))
+      calc(98px + env(safe-area-inset-bottom, 0px))
+      clamp(16px, 2.4vw, 32px);
+  }
+  .dt-sheet-inner { max-width: 640px; margin: 0; }
+  .dt-title { font-size: clamp(28px, 4.2vw, 48px); }
+  body.inspect-fs .dt-sheet { pointer-events: none !important; overflow: hidden; }
+
+  .pl-body {
+    display: grid;
+    grid-template-columns: minmax(300px, 48%) 1fr;
+    column-gap: clamp(16px, 3vw, 40px);
+    align-items: center;
+    justify-items: center;
+    padding: 4px max(20px, calc(12px + env(safe-area-inset-right, 0px)))
+      calc(12px + env(safe-area-inset-bottom, 0px))
+      max(20px, calc(12px + env(safe-area-inset-left, 0px)));
+  }
+  .pl-deck-slot {
+    width: min(92%, 62dvh, 430px);
+    max-width: 430px;
+  }
+  .pl-side {
+    max-width: 460px;
+    justify-content: center;
+    align-items: stretch;
+    gap: clamp(12px, 2.4dvh, 24px);
+  }
+  .pl-meta { text-align: left; padding: 0 4px; }
+  .pl-title { margin: 0; max-width: 100%; font-size: clamp(24px, 3.6vw, 36px); }
+  .pl-foot { padding: 0 4px; max-width: 100%; }
+}
+
+/* Native CSS Viewport Segments API (Exact Hinge / Crease Clearance on Dual-Screen Foldables!) */
+@media (horizontal-viewport-segments: 2) {
+  .dt-scroll,
+  .pl-body {
+    display: grid;
+    grid-template-columns:
+      env(viewport-segment-width 0 0, 50%)
+      calc(100vw - env(viewport-segment-left 1 0, 50%));
+    column-gap: calc(env(viewport-segment-left 1 0, 50%) - env(viewport-segment-width 0 0, 50%));
+  }
+  .dt-scroll { overflow: hidden; align-items: stretch; }
+  .dt-hero-spacer {
+    height: 100%; overflow: hidden; justify-content: center;
+    padding: calc(64px + env(safe-area-inset-top, 0px)) 16px calc(18px + env(safe-area-inset-bottom, 0px)) max(14px, env(safe-area-inset-left, 0px));
+  }
+  .dt-sheet {
+    height: 100%; overflow-y: auto; -webkit-overflow-scrolling: touch;
+    padding-top: calc(74px + env(safe-area-inset-top, 0px));
+  }
+  .pl-body { align-items: center; justify-items: center; padding-left: 0; padding-right: 0; }
+  .pl-side { padding: 0 max(18px, env(safe-area-inset-right, 0px)) 0 16px; max-width: 460px; }
+}
+
+/* ========================================================================
+   NARROW COVER SCREENS (Z Fold 344px, iPhone Duo Split View), SHORT & LANDSCAPE PHONES
+   ======================================================================== */
+@media (max-width: 560px) { .artist-card-media { aspect-ratio: 4 / 3; } }
+@media (max-width: 520px) {
+  .topbar { padding: 0 12px; gap: 6px; }
+  .wordmark { gap: 7px; }
+  .wordmark-logo { font-size: 16px; letter-spacing: 0.14em; }
+  .wordmark-meta { font-size: 11px; letter-spacing: 0.04em; }
+  .topbar-actions { gap: 5px; }
+  .topbar .icon-btn { width: 32px; height: 32px; }
+  .topbar .dt-pill-btn { height: 30px; padding: 0 9px; font-size: 10.5px; }
+  .shelf-controls { gap: 7px; }
+  .shelf-arrow { width: 30px; height: 30px; }
+  .shelf-pull-btn { height: 32px; padding: 0 11px; font-size: 10.5px; letter-spacing: 0.05em; gap: 5px; }
+  .dig-keep-btn { height: 32px; padding: 0 11px; font-size: 10.5px; letter-spacing: 0.03em; white-space: nowrap; flex-shrink: 0; }
+}
+
+@media (max-width: 420px) {
+  .seg-ext { display: none; }
+}
+@media (max-width: 380px) {
+  .topbar { padding-left: max(10px, env(safe-area-inset-left, 0px)); padding-right: max(10px, env(safe-area-inset-right, 0px)); gap: 4px; }
+  .wordmark { gap: 5px; }
+  .wordmark-logo { font-size: 14.5px; letter-spacing: 0.12em; }
+  .wordmark-meta { font-size: 10.5px; letter-spacing: 0.03em; }
+  .topbar-actions { gap: 4px; }
+  .topbar .icon-btn { width: 32px; height: 32px; position: relative; }
+  .topbar .icon-btn::after { content: ""; position: absolute; inset: -4px; }
+  .topbar .dt-pill-btn { height: 30px; padding: 0 8px; font-size: 10px; position: relative; }
+  .topbar .dt-pill-btn::after { content: ""; position: absolute; inset: -5px -3px; }
+  .dt-view-seg { overflow-x: auto; scrollbar-width: none; max-width: calc(100vw - 64px); }
+  .dt-view-seg::-webkit-scrollbar { display: none; }
+  .dt-view-seg button { height: 32px; min-width: 44px; padding: 0 10px; font-size: 11px; }
+  .dt-fs-btn { width: 40px; height: 40px; }
+  .dt-pill-btn { min-height: 32px; }
+  .shelf-arrow { width: 32px; height: 32px; position: relative; }
+  .shelf-arrow::after { content: ""; position: absolute; inset: -4px; }
+  .shelf-pull-btn { height: 36px; padding: 0 11px; font-size: 10.5px; }
+  .dig-keep-btn { height: 36px; padding: 0 10px; font-size: 10px; }
+  .dt-sheet { padding-left: max(14px, env(safe-area-inset-left, 0px)); padding-right: max(14px, env(safe-area-inset-right, 0px)); }
+  .pl-foot { padding-left: max(12px, env(safe-area-inset-left, 0px)); padding-right: max(12px, env(safe-area-inset-right, 0px)); }
+  .pl-actions { gap: 5px; }
+  .pl-actions .icon-btn { width: 34px; height: 34px; flex-shrink: 0; position: relative; }
+  .pl-actions .icon-btn::after { content: ""; position: absolute; inset: -3px; }
+  .vol-wrap { min-width: 0; gap: 5px; }
+}
+
+@media (max-height: 700px) {
+  .topbar, .pl-head, .dt-head { height: 54px; }
+  .dt-preview-slot { height: clamp(160px, 31dvh, 235px); }
+  .transport { gap: 20px; }
+  .tp-play { width: 54px; height: 54px; }
+}
+/* Folded iPhone Duo (5.4" shorter passport height) & compact viewports */
+@media (max-height: 620px) {
+  .topbar, .pl-head, .dt-head { height: 50px; }
+  .shelf-dock { padding-top: 2px; padding-bottom: calc(12px + env(safe-area-inset-bottom, 0px)); }
+  .shelf-title { font-size: clamp(20px, 4.6vw, 28px); }
+  .shelf-controls { margin-top: 9px; }
+  .dt-hero-spacer { padding-top: calc(56px + env(safe-area-inset-top, 0px)); padding-bottom: 10px; }
+  .dt-preview-slot { height: clamp(148px, 31dvh, 220px); }
+  .dt-hero-controls { margin-top: 8px; gap: 6px; }
+  .pl-deck-slot { width: min(68vw, 39dvh, 290px); }
+  .pl-foot { gap: 9px; padding-bottom: calc(12px + env(safe-area-inset-bottom, 0px)); }
+  .tp-play { width: 50px; height: 50px; }
+}
+/* Landscape phones (e.g. 844×390) */
+@media (max-height: 460px) {
+  .topbar, .pl-head, .dt-head { height: 44px; }
+  .shelf-dock { padding-top: 0; padding-bottom: calc(8px + env(safe-area-inset-bottom, 0px)); }
+  .shelf-pressing-tag { margin-bottom: 2px; font-size: 10px; }
+  .shelf-title { font-size: 19px; }
+  .shelf-artist { font-size: 12.5px; margin-top: 2px; }
+  .shelf-controls { margin-top: 7px; }
+  .shelf-dots { margin-top: 6px; }
+  .shelf-hint, .dt-orbit-hint { display: none; }
+  .dt-hero-spacer { padding-top: calc(48px + env(safe-area-inset-top, 0px)); padding-bottom: 8px; }
+  .dt-preview-slot { height: clamp(135px, 50dvh, 210px); }
+  .dt-hero-controls { gap: 5px; margin-top: 6px; }
+  .pl-body { padding-top: 0; padding-bottom: calc(6px + env(safe-area-inset-bottom, 0px)); }
+  .pl-deck-slot { width: min(44vw, 66dvh, 250px); }
+  .pl-side { gap: 6px; }
+  .pl-title { font-size: 20px; }
+  .pl-artist { font-size: 13px; margin-top: 2px; }
+  .pl-status { margin-top: 2px; font-size: 10.5px; }
+  .pl-foot { gap: 6px; padding-bottom: calc(6px + env(safe-area-inset-bottom, 0px)); }
+  .scrub-hit { padding: 6px 0; }
+  .transport { gap: 18px; }
+  .tp-play { width: 44px; height: 44px; }
+  .pl-actions .icon-btn { width: 34px; height: 34px; }
+}
