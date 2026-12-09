@@ -14,7 +14,12 @@
   <link rel="preconnect" href="https://fonts.cdnfonts.com" crossorigin />
   <link href="https://fonts.cdnfonts.com/css/neue-haas-grotesk-display-pro" rel="stylesheet" />
   <script type="importmap">
-  { "imports": { "three": "https://unpkg.com/three@0.169.0/build/three.module.js" } }
+  {
+    "imports": {
+      "three": "https://unpkg.com/three@0.169.0/build/three.module.js",
+      "three/addons/": "https://unpkg.com/three@0.169.0/examples/jsm/"
+    }
+  }
   </script>
   <style>
     /* ==========================================================================
@@ -446,6 +451,71 @@
     .fs-zoom-pill button:hover { background: rgba(255, 255, 255, 0.12); color: var(--ink); }
     .fs-zoom-val { font-size: 11px; font-weight: 600; color: var(--ink); padding: 0 4px; min-width: 34px; text-align: center; }
 
+    .dt-tools-row {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      flex-wrap: wrap; max-width: 94vw;
+    }
+    .dt-pill-btn {
+      height: 28px; padding: 0 11px; border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.11);
+      background: rgba(16, 16, 20, 0.74); color: var(--ink-2);
+      backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+      display: inline-flex; align-items: center; gap: 6px;
+      font-size: 11px; font-weight: 500; letter-spacing: 0.04em; white-space: nowrap;
+      cursor: pointer; transition: background 0.18s, color 0.18s, border-color 0.18s;
+    }
+    .dt-pill-btn:hover { color: var(--ink); border-color: rgba(255, 255, 255, 0.24); background: rgba(255, 255, 255, 0.08); }
+    .dt-pill-btn.active { background: var(--brass-soft); border-color: rgba(216, 164, 94, 0.52); color: var(--brass); font-weight: 600; }
+    .icon-btn.muted { opacity: 0.55; }
+    .icon-btn.crackle-on { color: var(--brass); border-color: rgba(216, 164, 94, 0.45); background: var(--brass-soft); }
+
+    /* Anatomy of a Vinyl — Projected 3D Hotspots & Floating Glass Tooltip */
+    #anatomyLayer {
+      position: fixed; inset: 0; z-index: 48; pointer-events: none;
+      opacity: 0; visibility: hidden; transition: opacity 0.24s var(--ease-out), visibility 0.24s;
+    }
+    #anatomyLayer.active { opacity: 1; visibility: visible; }
+    .anat-pin {
+      position: fixed; left: 0; top: 0; width: 28px; height: 28px;
+      margin: -14px 0 0 -14px; padding: 0; border-radius: 999px;
+      border: 1.5px solid rgba(244, 241, 234, 0.85);
+      background: rgba(12, 12, 16, 0.78); color: var(--ink);
+      backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+      font-size: 10.5px; font-weight: 700; letter-spacing: 0.02em;
+      display: flex; align-items: center; justify-content: center;
+      cursor: pointer; pointer-events: none; visibility: hidden;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.55), 0 0 0 4px rgba(244, 241, 234, 0.08);
+      transition: background 0.18s, border-color 0.18s, opacity 0.18s;
+      will-change: transform, opacity;
+    }
+    #anatomyLayer.active .anat-pin.shown { pointer-events: auto; visibility: visible; }
+    .anat-pin:hover, .anat-pin.selected {
+      background: var(--brass); border-color: #fff6e6; color: #09090b;
+      box-shadow: 0 8px 24px rgba(216, 164, 94, 0.42), 0 0 0 6px rgba(216, 164, 94, 0.18);
+    }
+    #anatCard {
+      position: fixed; left: 0; top: 0; width: min(296px, calc(100vw - 28px));
+      padding: 14px 16px 15px; border-radius: 16px;
+      background: rgba(14, 14, 18, 0.90);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      backdrop-filter: blur(22px); -webkit-backdrop-filter: blur(22px);
+      box-shadow: 0 22px 54px rgba(0, 0, 0, 0.68);
+      pointer-events: none; opacity: 0; visibility: hidden;
+      transform: translate3d(0, 6px, 0) scale(0.97);
+      transition: opacity 0.2s var(--ease-out), transform 0.2s var(--ease-out), visibility 0.2s;
+    }
+    #anatCard.open { opacity: 1; visibility: visible; pointer-events: auto; transform: translate3d(0, 0, 0) scale(1); }
+    .anat-eyebrow { font-size: 10px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--brass); margin-bottom: 4px; }
+    .anat-title { font-size: 14.5px; font-weight: 700; color: var(--ink); letter-spacing: -0.01em; margin: 0 0 6px; }
+    .anat-desc { font-size: 12.5px; line-height: 1.5; color: var(--ink-2); margin: 0; }
+    .anat-close {
+      position: absolute; top: 10px; right: 10px; width: 24px; height: 24px;
+      border-radius: 999px; border: 0; background: rgba(255, 255, 255, 0.08);
+      color: var(--ink-2); cursor: pointer; display: flex; align-items: center; justify-content: center;
+      font-size: 13px; line-height: 1;
+    }
+    .anat-close:hover { background: rgba(255, 255, 255, 0.16); color: var(--ink); }
+
     .dt-sheet {
       position: relative; width: 100%;
       background: linear-gradient(180deg, rgba(9, 9, 11, 0) 0%, rgba(9, 9, 11, 0.92) 48px, #09090b 84px);
@@ -601,6 +671,7 @@
           <span class="wordmark-meta" id="shelfCounter">01 / 09</span>
         </div>
         <div class="topbar-actions">
+          <button class="icon-btn" id="foleyBtn" title="Tactile foley audio" onclick="toggleFoley()" aria-label="Toggle tactile audio"></button>
           <button class="icon-btn" id="shuffleBtn" title="Shuffle" onclick="toggleShuffle()" aria-label="Shuffle"></button>
           <button class="icon-btn" id="addBtn" title="Add record" onclick="openAddSheet()" aria-label="Add record"></button>
         </div>
@@ -664,9 +735,19 @@
                 <span class="ico"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg></span>
               </button>
             </div>
-            <div class="dt-edition-badge" id="dtEditionBadge">
-              <span class="shelf-swatch" id="dtSwatch"></span>
-              <span class="dt-inspect-label" id="dtPressingLabel">ORIGINAL PRESSING</span>
+            <div class="dt-tools-row">
+              <button class="dt-pill-btn" id="dtLightBtn" onclick="cycleLightingPreset()" title="Cycle studio lighting preset">
+                <span class="ico"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><line x1="12" y1="2" x2="12" y2="5"/><line x1="12" y1="19" x2="12" y2="22"/><line x1="4.93" y1="4.93" x2="7.05" y2="7.05"/><line x1="16.95" y1="16.95" x2="19.07" y2="19.07"/><line x1="2" y1="12" x2="5" y2="12"/><line x1="19" y1="12" x2="22" y2="12"/></svg></span>
+                <span id="dtLightLabel">Gallery</span>
+              </button>
+              <button class="dt-pill-btn hidden" id="dtAnatomyBtn" onclick="toggleAnatomy()" title="Inspect vinyl anatomy hotspots">
+                <span class="ico"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><line x1="12" y1="10" x2="12" y2="16"/><circle cx="12" cy="7.5" r="0.8" fill="currentColor" stroke="none"/></svg></span>
+                <span>Anatomy</span>
+              </button>
+              <div class="dt-edition-badge" id="dtEditionBadge">
+                <span class="shelf-swatch" id="dtSwatch"></span>
+                <span class="dt-inspect-label" id="dtPressingLabel">ORIGINAL PRESSING</span>
+              </div>
             </div>
             <div class="dt-orbit-hint" id="dtOrbitHint">DRAG RECORD TO ROTATE 360° · TAP EXPAND FOR FULL SCREEN</div>
           </div>
@@ -729,6 +810,16 @@
           </button>
         </div>
         <div class="fs-bottom">
+          <div class="dt-tools-row">
+            <button class="dt-pill-btn" id="fsLightBtn" onclick="cycleLightingPreset()" title="Cycle studio lighting preset">
+              <span class="ico"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><line x1="12" y1="2" x2="12" y2="5"/><line x1="12" y1="19" x2="12" y2="22"/><line x1="4.93" y1="4.93" x2="7.05" y2="7.05"/><line x1="16.95" y1="16.95" x2="19.07" y2="19.07"/><line x1="2" y1="12" x2="5" y2="12"/><line x1="19" y1="12" x2="22" y2="12"/></svg></span>
+              <span id="fsLightLabel">Gallery</span>
+            </button>
+            <button class="dt-pill-btn hidden" id="fsAnatomyBtn" onclick="toggleAnatomy()" title="Inspect vinyl anatomy hotspots">
+              <span class="ico"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><line x1="12" y1="10" x2="12" y2="16"/><circle cx="12" cy="7.5" r="0.8" fill="currentColor" stroke="none"/></svg></span>
+              <span>Anatomy</span>
+            </button>
+          </div>
           <div class="fs-controls-row">
             <div class="dt-view-seg" role="tablist" aria-label="Full screen inspect mode">
               <button id="fsModeFront" class="active" onclick="setInspectMode('front')" role="tab">Front</button>
@@ -794,6 +885,9 @@
 
         <div class="pl-actions">
           <button class="icon-btn" id="likeBtn" onclick="toggleLikeCurrent()" title="Like" aria-label="Like"><span class="ico" id="likeGlyph"></span></button>
+          <button class="icon-btn" id="crackleBtn" onclick="toggleWarmCrackle()" title="Warm vinyl surface crackle" aria-label="Toggle warm vinyl crackle">
+            <span class="ico"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5" stroke-dasharray="4 3"/><circle cx="12" cy="12" r="1.4" fill="currentColor" stroke="none"/></svg></span>
+          </button>
           <div class="vol-wrap">
             <span class="ico"><svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M3 9v6h4l5 5V4L7 9H3z"/></svg></span>
             <input id="volSlider" class="vol" type="range" min="0" max="100" value="85" oninput="adjustVolume(this.value)" aria-label="Volume" />
@@ -870,11 +964,26 @@
       </div>
     </div>
 
+    <div id="anatomyLayer" aria-hidden="true">
+      <button class="anat-pin" id="anatPin0" onclick="selectAnatomyPin(0, event)" aria-label="Lead-In Groove & Outer Lip">1</button>
+      <button class="anat-pin" id="anatPin1" onclick="selectAnatomyPin(1, event)" aria-label="Track Gaps">2</button>
+      <button class="anat-pin" id="anatPin2" onclick="selectAnatomyPin(2, event)" aria-label="Dead Wax Runout Groove">3</button>
+      <button class="anat-pin" id="anatPin3" onclick="selectAnatomyPin(3, event)" aria-label="100mm Center Label">4</button>
+      <button class="anat-pin" id="anatPin4" onclick="selectAnatomyPin(4, event)" aria-label="Pressing Material">5</button>
+      <div id="anatCard" role="dialog" aria-label="Vinyl anatomy detail" onclick="event.stopPropagation()">
+        <button class="anat-close" onclick="closeAnatomyCard(event)" aria-label="Close anatomy card">×</button>
+        <div class="anat-eyebrow" id="anatEyebrow">ANATOMY</div>
+        <h4 class="anat-title" id="anatTitle">—</h4>
+        <p class="anat-desc" id="anatDesc">—</p>
+      </div>
+    </div>
+
     <div id="toast"></div>
   </div>
 
   <script type="module">
   import * as THREE from 'three';
+  import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 
   /* ==========================================================================
      1. ICONS & UTILITIES
@@ -889,6 +998,9 @@
   const REPEAT_SVG = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>';
   const REPEAT_ONE_SVG = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/><text x="12" y="15.5" font-size="8" font-weight="700" fill="currentColor" stroke="none" text-anchor="middle">1</text></svg>';
   const ADD_SVG = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>';
+  const FOLEY_ON_SVG = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>';
+  const FOLEY_OFF_SVG = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>';
+  const getMaxAniso = () => Math.min(8, (typeof GL !== 'undefined' && GL.renderer) ? GL.renderer.capabilities.getMaxAnisotropy() : 4);
 
   const FONT_CANVAS = '"Neue Haas Grotesk Display Pro", "Neue Haas Grotesk", "Helvetica Neue", Helvetica, Arial, sans-serif';
   const $ = id => document.getElementById(id);
@@ -2053,7 +2165,7 @@
     }
 
     const tex = new THREE.CanvasTexture(canvas);
-    tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4; tex.needsUpdate = true;
+    tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = getMaxAniso(); tex.needsUpdate = true;
     return tex;
   }
 
@@ -2082,10 +2194,12 @@
   /* Authentic 512x512 double-sided real-world center paper labels (Side A & Side B):
      - PRIORITY 1: Exact photographed real-life center label scan from Cover Art Archive / VinylSet repository!
      - PRIORITY 2: Period-accurate procedural label with curved perimeter legal text & tracklists! */
-  function buildCenterLabelTexture(track, spec, coverImg, side = 'A', realLabelImg = null) {
+  function buildCenterLabelTexture(track, spec, coverImg, side = 'A', realLabelImg = null, highRes = false) {
+    const px = highRes ? 1024 : 512;
     const S = 512;
-    const c = document.createElement('canvas'); c.width = c.height = S;
+    const c = document.createElement('canvas'); c.width = c.height = px;
     const g = c.getContext('2d');
+    g.scale(px / S, px / S);
     const cx = S / 2, cy = S / 2, R = S / 2;
 
     if (realLabelImg && realLabelImg.naturalWidth) {
@@ -2103,7 +2217,7 @@
       g.beginPath(); g.arc(cx, cy, R * 0.345, 0, Math.PI * 2); g.stroke();
       g.restore();
       const tex = new THREE.CanvasTexture(c);
-      tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4; tex.needsUpdate = true;
+      tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = getMaxAniso(); tex.needsUpdate = true;
       return tex;
     }
 
@@ -2637,15 +2751,17 @@
     g.fillStyle = hole; g.beginPath(); g.arc(cx, cy, R * 0.14, 0, Math.PI * 2); g.fill();
 
     const tex = new THREE.CanvasTexture(c);
-    tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4; tex.needsUpdate = true;
+    tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = getMaxAniso(); tex.needsUpdate = true;
     return tex;
   }
 
   /* Physical cardboard front cover + subtle archival clear poly outer sleeve sheen */
-  function buildSleeveFrontTexture(track, palette, coverImg) {
+  function buildSleeveFrontTexture(track, palette, coverImg, highRes = false) {
+    const px = highRes ? 1024 : 512;
     const S = 512;
-    const c = document.createElement('canvas'); c.width = c.height = S;
+    const c = document.createElement('canvas'); c.width = c.height = px;
     const g = c.getContext('2d');
+    g.scale(px / S, px / S);
 
     if (coverImg && coverImg.naturalWidth) {
       const iw = coverImg.naturalWidth, ih = coverImg.naturalHeight;
@@ -2678,7 +2794,7 @@
     g.fillStyle = sheen; g.fillRect(0, 0, S, S);
 
     const tex = new THREE.CanvasTexture(c);
-    tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4; tex.needsUpdate = true;
+    tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = getMaxAniso(); tex.needsUpdate = true;
     return tex;
   }
 
@@ -2711,10 +2827,12 @@
      - Uses REAL Cover Art Archive `Back` photograph when available!
      - Otherwise renders an editorial archival Back Cover in Neue Haas Grotesk with real Side A / Side B
        tracklist (from Apple iTunes Lookup), record label, catalog number, pressing spec & barcode. */
-  function buildSleeveBackTexture(track, palette, spec, coverImg, backImg) {
+  function buildSleeveBackTexture(track, palette, spec, coverImg, backImg, highRes = false) {
+    const px = highRes ? 1024 : 512;
     const S = 512;
-    const c = document.createElement('canvas'); c.width = c.height = S;
+    const c = document.createElement('canvas'); c.width = c.height = px;
     const g = c.getContext('2d');
+    g.scale(px / S, px / S);
 
     if (backImg && backImg.naturalWidth) {
       const iw = backImg.naturalWidth, ih = backImg.naturalHeight, side = Math.min(iw, ih);
@@ -2824,7 +2942,7 @@
     g.fillStyle = rFold; g.fillRect(S - 14, 0, 14, S);
 
     const tex = new THREE.CanvasTexture(c);
-    tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4; tex.needsUpdate = true;
+    tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = getMaxAniso(); tex.needsUpdate = true;
     return tex;
   }
 
@@ -2904,7 +3022,7 @@
       sh.addColorStop(0, 'rgba(255,255,255,0.04)'); sh.addColorStop(1, 'rgba(0,0,0,0.07)');
       g.fillStyle = sh; g.fillRect(0, 0, W, H);
       const tex = new THREE.CanvasTexture(c);
-      tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
+      tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = getMaxAniso();
       tex.userData = { aspect: W / H };
       tex.needsUpdate = true;
       return tex;
@@ -2936,7 +3054,7 @@
 
     const finishTex = () => {
       const tex = new THREE.CanvasTexture(c);
-      tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
+      tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = getMaxAniso();
       tex.userData = { aspect: 1.0 };
       tex.needsUpdate = true;
       return tex;
@@ -3341,7 +3459,7 @@
     }
 
     const tex = new THREE.CanvasTexture(c);
-    tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4; tex.needsUpdate = true;
+    tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = getMaxAniso(); tex.needsUpdate = true;
     return tex;
   }
 
@@ -3416,7 +3534,7 @@
     }
 
     const tex = new THREE.CanvasTexture(c);
-    tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4; tex.needsUpdate = true;
+    tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = getMaxAniso(); tex.needsUpdate = true;
     return tex;
   }
 
@@ -3476,6 +3594,10 @@
     uniform vec3  uLightDir1;
     uniform vec3  uLightDir2;
     uniform vec3  uLightDir3;
+    uniform vec3  uLightCol1;
+    uniform vec3  uLightCol2;
+    uniform vec3  uLightCol3;
+    uniform float uBacklight;
 
     varying vec2 vLocalXY;
     varying vec2 vUv;
@@ -3621,12 +3743,17 @@
         baseCol = mix(baseCol, vec3(0.84, 0.90, 0.94), weldRing * 0.52);
 
         vec3 spec = vec3(0.0);
-        spec += grooveSpec(N, Tdir, normalize(uLightDir1), V, inGroove, microRing, bandMod, vec3(1.0, 0.99, 0.98) * 0.96);
-        spec += grooveSpec(N, Tdir, normalize(uLightDir2), V, inGroove, microRing, bandMod, vec3(0.92, 0.97, 1.0) * 0.60);
+        spec += grooveSpec(N, Tdir, normalize(uLightDir1), V, inGroove, microRing, bandMod, uLightCol1 * 0.96);
+        spec += grooveSpec(N, Tdir, normalize(uLightDir2), V, inGroove, microRing, bandMod, uLightCol2 * 0.60);
         float fresnel = pow(1.0 - max(dot(N, V), 0.0), 3.0);
+
+        // Dramatic studio light-table transmission through water pockets when Backlight preset is active!
+        float blAlign = 0.55 + 0.45 * pow(clamp(abs(dot(vWorldNormal, V)), 0.0, 1.0), 1.4);
+        vec3 waterBackGlow = vec3(0.76, 0.92, 1.0) * uBacklight * blAlign * (0.28 + fluid * 0.42 + caustic * 0.34 + brightEdge * 0.45);
 
         vec3 col = baseCol * 0.64
                  + spec * 0.70
+                 + waterBackGlow
                  + vec3(0.95, 0.98, 1.0) * (brightEdge * 0.56 + edgeZone * 0.20 + fresnel * 0.42);
         col = col / (vec3(1.0) + max(col - vec3(0.84), vec3(0.0)) * 0.65);
 
@@ -3647,20 +3774,28 @@
       float ndl1 = max(dot(N, normalize(uLightDir1)), 0.0);
       float ndl2 = max(dot(N, normalize(uLightDir2)), 0.0);
       float ndl3 = max(dot(N, normalize(uLightDir3)), 0.0);
+      vec3 diffTint = mix(vec3(1.0), uLightCol1 * 0.65 + uLightCol2 * 0.35, 0.35);
       float diffLight = mix(0.28 + ndl1 * 0.50 + ndl2 * 0.18 + ndl3 * 0.12, 0.24 + ndl1 * 0.44 + ndl2 * 0.14 + ndl3 * 0.10, albedoLum);
-      vec3 diffuse = albedo * grooveAO * diffLight;
+      vec3 diffuse = albedo * diffTint * grooveAO * diffLight;
 
       if (uTranslucency > 0.01) {
         float rimGlow = smoothstep(0.32, 0.96, r);
         float backLight = pow(clamp(dot(V, -normalize(uLightDir2)) * 0.5 + 0.5, 0.0, 1.0), 1.8);
-        diffuse += mix(albedo, uBaseColor, 0.45) * uTranslucency * (1.0 - albedoLum * 0.45) * (0.18 + 0.24 * rimGlow) * (0.55 + 0.45 * backLight);
+        float tiltTrans = 0.55 + 0.45 * clamp(1.0 - abs(dot(vWorldNormal, V)) * 0.35 + uBacklight * 0.65, 0.0, 1.6);
+        float blBoost = 1.0 + uBacklight * 2.15 * tiltTrans;
+        vec3 sssCol = mix(albedo, uBaseColor, 0.45) * mix(vec3(1.0), uLightCol2, uBacklight * 0.45);
+        diffuse += sssCol * uTranslucency * (1.0 - albedoLum * 0.42) * (0.18 + 0.26 * rimGlow) * (0.55 + 0.45 * backLight) * blBoost;
+      } else if (uBacklight > 0.01) {
+        // Opaque 180g black/solid vinyl catches a subtle warm translucent edge rim under strong backlight
+        float edgeRim = smoothstep(0.92, 0.995, r) * pow(1.0 - max(dot(N, V), 0.0), 2.2);
+        diffuse += uLightCol2 * edgeRim * uBacklight * 0.35;
       }
 
       float specGain = mix(1.05, 0.44, smoothstep(0.35, 0.92, albedoLum)) * (1.0 - scanLabelMask * 0.78);
       vec3 spec = vec3(0.0);
-      spec += grooveSpec(N, Tdir, normalize(uLightDir1), V, inGroove, microRing, bandMod, vec3(1.0, 0.99, 0.97) * 1.06);
-      spec += grooveSpec(N, Tdir, normalize(uLightDir2), V, inGroove, microRing, bandMod, vec3(1.0, 0.87, 0.72) * 0.66);
-      spec += grooveSpec(N, Tdir, normalize(uLightDir3), V, inGroove, microRing, bandMod, vec3(0.84, 0.91, 1.0) * 0.42);
+      spec += grooveSpec(N, Tdir, normalize(uLightDir1), V, inGroove, microRing, bandMod, uLightCol1 * 1.06);
+      spec += grooveSpec(N, Tdir, normalize(uLightDir2), V, inGroove, microRing, bandMod, uLightCol2 * 0.66);
+      spec += grooveSpec(N, Tdir, normalize(uLightDir3), V, inGroove, microRing, bandMod, uLightCol3 * 0.42);
       spec *= specGain;
 
       // Live view-dependent metallic glitter flecks suspended inside translucent glitter vinyl!
@@ -3676,13 +3811,13 @@
         vec3 flakeN = normalize(vWorldNormal * flakeTilt.z + vWorldTangentX * flakeTilt.x + vWorldTangentY * flakeTilt.y);
         vec3 H1 = normalize(normalize(uLightDir1) + V);
         vec3 H2 = normalize(normalize(uLightDir2) + V);
-        float glint = pow(max(dot(flakeN, H1), 0.0), 22.0) * 1.55 + pow(max(dot(flakeN, H2), 0.0), 18.0) * 1.05;
+        float glint = pow(max(dot(flakeN, H1), 0.0), 22.0) * 1.55 + pow(max(dot(flakeN, H2), 0.0), 18.0) * (1.05 + uBacklight * 1.25);
         vec3 flakeTint = mix(vec3(1.0, 0.84, 0.46), vec3(1.0, 0.97, 0.88), rnd.y);
         glitterSpec = flakeTint * flakeMask * glint * uGlitter;
       }
 
       float fresnel = pow(1.0 - max(dot(N, V), 0.0), 3.6);
-      vec3 envRefl = vec3(0.95, 0.94, 0.92) * fresnel * (0.28 + isLip * 0.42) * mix(1.0, 0.5, albedoLum);
+      vec3 envRefl = mix(vec3(0.95, 0.94, 0.92), uLightCol2, 0.25) * fresnel * (0.28 + isLip * 0.42) * mix(1.0, 0.5, albedoLum);
       float deadRing = smoothstep(0.352, 0.356, r) * (1.0 - smoothstep(0.356, 0.360, r));
       vec3 col = diffuse + spec + glitterSpec + envRefl + vec3(0.05) * deadRing;
       col = col / (vec3(1.0) + max(col - vec3(0.82), vec3(0.0)) * 0.65);
@@ -3694,6 +3829,39 @@
 
       float aa = 1.0 - smoothstep(0.994, 1.0, r);
       gl_FragColor = vec4(col, aa * uOpacity);
+    }
+  `;
+
+  /* View-dependent Fresnel Clear Polyethylene Outer Sleeve Shader (invisible head-on, crisp sheen at angles + subtle vertical creases!) */
+  const POLY_VERT = /* glsl */ `
+    varying vec3 vWorldNormal;
+    varying vec3 vWorldPos;
+    varying vec2 vUv;
+    void main() {
+      vUv = uv;
+      vec4 wp = modelMatrix * vec4(position, 1.0);
+      vWorldPos = wp.xyz;
+      vWorldNormal = normalize(mat3(modelMatrix) * normal);
+      gl_Position = projectionMatrix * viewMatrix * wp;
+    }
+  `;
+  const POLY_FRAG = /* glsl */ `
+    precision mediump float;
+    uniform float uOpacity;
+    uniform vec3 uTint;
+    varying vec3 vWorldNormal;
+    varying vec3 vWorldPos;
+    varying vec2 vUv;
+    void main() {
+      vec3 N = normalize(vWorldNormal);
+      vec3 V = normalize(cameraPosition - vWorldPos);
+      float fres = pow(1.0 - abs(dot(N, V)), 3.2);
+      // Subtle vertical polyethylene storage-bag crease highlights & top-edge rim glint
+      float creaseA = pow(max(0.0, sin(vUv.x * 26.0 + vUv.y * 2.4)), 14.0) * 0.14;
+      float creaseB = pow(max(0.0, sin(vUv.x * 51.0 - vUv.y * 1.6 + 1.9)), 18.0) * 0.08;
+      float edgeGlint = smoothstep(0.94, 1.0, max(abs(vUv.x * 2.0 - 1.0), abs(vUv.y * 2.0 - 1.0))) * 0.18;
+      float sheen = fres * 0.34 + (creaseA + creaseB) * (0.28 + fres * 0.9) + edgeGlint * (0.35 + fres * 0.65);
+      gl_FragColor = vec4(uTint, clamp(sheen, 0.0, 0.44) * uOpacity);
     }
   `;
 
@@ -3715,9 +3883,300 @@
   `;
 
   /* ==========================================================================
+     5B. STUDIO LIGHTING PRESETS, TACTILE PROCEDURAL MAPS & WEB AUDIO FOLEY
+     ========================================================================== */
+  const LIGHTING_PRESETS = [
+    {
+      id: 'gallery', label: 'Gallery', envIntensity: 0.55, backlight: 0.0,
+      ambCol: 0xf6f2ea, ambInt: 0.78,
+      keyCol: 0xffffff, keyInt: 1.55, keyPos: [-4.2, 6.5, 9.8],
+      rimCol: 0xffddb8, rimInt: 0.95, rimPos: [6.0, 2.5, 6.0],
+      fillCol: 0xc8dcff, fillInt: 0.55, fillPos: [-5.0, -2.5, 6.5],
+      vDir1: [-0.45, 0.72, 0.85], vDir2: [0.75, -0.35, 0.62], vDir3: [0.15, 0.35, 0.95],
+      vCol1: [1.0, 0.99, 0.97],   vCol2: [1.0, 0.87, 0.72],   vCol3: [0.84, 0.91, 1.0],
+    },
+    {
+      id: 'golden', label: 'Golden Hour', envIntensity: 0.48, backlight: 0.16,
+      ambCol: 0xffecd2, ambInt: 0.68,
+      keyCol: 0xffcf94, keyInt: 1.72, keyPos: [-6.4, 3.6, 8.2],
+      rimCol: 0xff8c48, rimInt: 1.38, rimPos: [6.8, 1.4, 5.2],
+      fillCol: 0x8ea8d8, fillInt: 0.46, fillPos: [-4.5, -3.2, 6.0],
+      vDir1: [-0.72, 0.42, 0.66], vDir2: [0.86, 0.14, 0.46],  vDir3: [-0.25, -0.42, 0.85],
+      vCol1: [1.0, 0.84, 0.62],   vCol2: [1.0, 0.64, 0.38],   vCol3: [0.68, 0.78, 0.98],
+    },
+    {
+      id: 'store', label: 'Record Store', envIntensity: 0.72, backlight: 0.0,
+      ambCol: 0xf4f7ff, ambInt: 0.92,
+      keyCol: 0xf5f9ff, keyInt: 1.62, keyPos: [0.4, 8.6, 7.6],
+      rimCol: 0xdceaff, rimInt: 0.92, rimPos: [-5.2, 4.8, 6.2],
+      fillCol: 0xfff0d6, fillInt: 0.68, fillPos: [4.8, -1.8, 6.8],
+      vDir1: [0.06, 0.92, 0.72],  vDir2: [-0.62, 0.52, 0.64], vDir3: [0.52, -0.22, 0.82],
+      vCol1: [0.96, 0.98, 1.0],   vCol2: [0.86, 0.93, 1.0],   vCol3: [1.0, 0.95, 0.86],
+    },
+    {
+      id: 'backlight', label: 'Backlight', envIntensity: 0.36, backlight: 1.0,
+      ambCol: 0xdce6f8, ambInt: 0.44,
+      keyCol: 0xe2ecff, keyInt: 0.95, keyPos: [-2.6, 4.4, 6.5],
+      rimCol: 0xfff3d8, rimInt: 2.05, rimPos: [0.8, 1.0, -5.6],
+      fillCol: 0x9cb8e8, fillInt: 0.56, fillPos: [4.6, -2.4, 5.8],
+      vDir1: [-0.28, 0.54, 0.78], vDir2: [0.18, 0.14, -0.92], vDir3: [0.55, -0.30, 0.76],
+      vCol1: [0.92, 0.96, 1.0],   vCol2: [1.0, 0.94, 0.82],   vCol3: [0.76, 0.88, 1.0],
+    },
+  ];
+
+  /* Reusable 256x256 seamless tileable cardboard/paper fiber bump & roughness textures */
+  function buildPaperGrainTextures() {
+    const S = 256;
+    const bc = document.createElement('canvas'); bc.width = bc.height = S;
+    const rc = document.createElement('canvas'); rc.width = rc.height = S;
+    const bg = bc.getContext('2d'), rg = rc.getContext('2d');
+    const bImg = bg.createImageData(S, S), rImg = rg.createImageData(S, S);
+    const bd = bImg.data, rd = rImg.data;
+    const rand = seededRand(90210);
+    // Periodic tiled base noise table (modulo 256 for 100% invisible seams!)
+    const grid = new Float32Array(S * S);
+    for (let i = 0; i < S * S; i++) grid[i] = rand();
+    for (let y = 0; y < S; y++) {
+      for (let x = 0; x < S; x++) {
+        const xm = (x - 1 + S) & 255, xp = (x + 1) & 255;
+        const ym = (y - 1 + S) & 255, yp = (y + 1) & 255;
+        const fine = grid[y * S + x];
+        // Subtle horizontal + vertical cardboard linen weave
+        const horiz = (grid[y * S + xm] + fine + grid[y * S + xp]) / 3;
+        const vert  = (grid[ym * S + x] + fine + grid[yp * S + x]) / 3;
+        const grain = 0.52 * fine + 0.28 * horiz + 0.20 * vert;
+        const bv = clamp(Math.round(92 + grain * 104), 0, 255);
+        const rv = clamp(Math.round(145 + grain * 78), 0, 255);
+        const idx = (y * S + x) * 4;
+        bd[idx] = bd[idx + 1] = bd[idx + 2] = bv; bd[idx + 3] = 255;
+        rd[idx] = rd[idx + 1] = rd[idx + 2] = rv; rd[idx + 3] = 255;
+      }
+    }
+    bg.putImageData(bImg, 0, 0);
+    rg.putImageData(rImg, 0, 0);
+    // Short subtle pressed cellulose fibers wrapped cleanly across tile edges
+    bg.strokeStyle = 'rgba(255,255,255,0.09)'; bg.lineWidth = 0.8;
+    for (let i = 0; i < 180; i++) {
+      const fx = rand() * S, fy = rand() * S, len = 4 + rand() * 14, ang = rand() * Math.PI * 2;
+      const dx = Math.cos(ang) * len, dy = Math.sin(ang) * len;
+      for (let ox = -S; ox <= S; ox += S) {
+        bg.beginPath(); bg.moveTo(fx + ox, fy); bg.lineTo(fx + ox + dx, fy + dy); bg.stroke();
+      }
+    }
+    const makeTile = canvas => {
+      const t = new THREE.CanvasTexture(canvas);
+      t.wrapS = THREE.RepeatWrapping; t.wrapT = THREE.RepeatWrapping;
+      t.repeat.set(3, 3);
+      t.anisotropy = getMaxAniso();
+      t.needsUpdate = true;
+      return t;
+    };
+    return { bump: makeTile(bc), rough: makeTile(rc) };
+  }
+
+  /* Reusable 256x256 radial bump map with authentic 32mm & 68mm hydraulic pressing stamper rings */
+  function buildLabelStamperBump() {
+    const S = 256, cx = S / 2, cy = S / 2, R = S / 2;
+    const c = document.createElement('canvas'); c.width = c.height = S;
+    const g = c.getContext('2d');
+    const img = g.createImageData(S, S), d = img.data;
+    const rand = seededRand(33451);
+    for (let y = 0; y < S; y++) {
+      for (let x = 0; x < S; x++) {
+        const rNorm = Math.hypot(x - cx, y - cy) / R;
+        // Neutral paper grain base
+        let h = 132 + (rand() - 0.5) * 24;
+        // 32mm primary hydraulic press stamper groove (r = 0.32 of 100mm label)
+        const d32 = rNorm - 0.32;
+        h -= Math.exp(-(d32 * d32) / 0.00028) * 95;
+        h += Math.exp(-((d32 - 0.018) * (d32 - 0.018)) / 0.00022) * 42;
+        // 68mm outer stamper indentation ring (r = 0.68 of 100mm label)
+        const d68 = rNorm - 0.68;
+        h -= Math.exp(-(d68 * d68) / 0.00024) * 76;
+        h += Math.exp(-((d68 - 0.015) * (d68 - 0.015)) / 0.00020) * 34;
+        // Subtle spindle punch collar bevel (r = 0.095)
+        const dSp = rNorm - 0.095;
+        h -= Math.exp(-(dSp * dSp) / 0.00018) * 52;
+        const v = clamp(Math.round(h), 0, 255);
+        const idx = (y * S + x) * 4;
+        d[idx] = d[idx + 1] = d[idx + 2] = v; d[idx + 3] = 255;
+      }
+    }
+    g.putImageData(img, 0, 0);
+    const tex = new THREE.CanvasTexture(c);
+    tex.anisotropy = getMaxAniso();
+    tex.needsUpdate = true;
+    return tex;
+  }
+
+  /* Soft elongated radial contact shadow map for turntable tonearm + headshell */
+  function buildTonearmShadowTex() {
+    const W = 128, H = 256;
+    const c = document.createElement('canvas'); c.width = W; c.height = H;
+    const g = c.getContext('2d');
+    g.clearRect(0, 0, W, H);
+    // Soft wand shadow streak down center
+    const wg = g.createLinearGradient(W * 0.32, 0, W * 0.68, 0);
+    wg.addColorStop(0, 'rgba(0,0,0,0)'); wg.addColorStop(0.5, 'rgba(0,0,0,0.42)'); wg.addColorStop(1, 'rgba(0,0,0,0)');
+    g.fillStyle = wg; g.fillRect(W * 0.32, H * 0.08, W * 0.36, H * 0.72);
+    // Soft headshell & cartridge elliptical contact blob at bottom end
+    const hg = g.createRadialGradient(W * 0.56, H * 0.84, 4, W * 0.56, H * 0.84, W * 0.38);
+    hg.addColorStop(0, 'rgba(0,0,0,0.72)'); hg.addColorStop(0.52, 'rgba(0,0,0,0.34)'); hg.addColorStop(1, 'rgba(0,0,0,0)');
+    g.fillStyle = hg;
+    g.beginPath(); g.ellipse(W * 0.56, H * 0.84, W * 0.36, H * 0.14, 0.25, 0, Math.PI * 2); g.fill();
+    const tex = new THREE.CanvasTexture(c);
+    tex.needsUpdate = true;
+    return tex;
+  }
+
+  /* Synthesized Tactile Web Audio Foley Engine (Zero external audio files; iOS Safari gesture-safe) */
+  const Foley = (() => {
+    let ctx = null, noiseBuf = null, crackleBuf = null, crackleSrc = null, crackleGain = null, crackleActive = false;
+
+    const ensureCtx = () => {
+      try {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return null;
+        if (!ctx) ctx = new AC();
+        if (ctx.state === 'suspended') {
+          const p = ctx.resume();
+          if (p && typeof p.catch === 'function') p.catch(() => {});
+        }
+        return ctx;
+      } catch (e) { return null; }
+    };
+
+    const getNoise = ac => {
+      if (noiseBuf && noiseBuf.sampleRate === ac.sampleRate) return noiseBuf;
+      const len = Math.floor(ac.sampleRate * 0.5);
+      const buf = ac.createBuffer(1, len, ac.sampleRate);
+      const data = buf.getChannelData(0);
+      for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
+      noiseBuf = buf;
+      return buf;
+    };
+
+    const getCrackleBuf = ac => {
+      if (crackleBuf && crackleBuf.sampleRate === ac.sampleRate) return crackleBuf;
+      const len = Math.floor(ac.sampleRate * 3.0);
+      const buf = ac.createBuffer(1, len, ac.sampleRate);
+      const data = buf.getChannelData(0);
+      let b0 = 0, b1 = 0, b2 = 0;
+      for (let i = 0; i < len; i++) {
+        const w = Math.random() * 2 - 1;
+        b0 = 0.997 * b0 + w * 0.029;
+        b1 = 0.985 * b1 + w * 0.032;
+        b2 = 0.950 * b2 + w * 0.048;
+        let v = (b0 + b1 + b2) * 0.14;
+        // Occasional soft vinyl micro-dust ticks
+        if (Math.random() < 0.00055) v += (Math.random() * 2 - 1) * (0.28 + Math.random() * 0.35);
+        data[i] = clamp(v, -0.85, 0.85);
+      }
+      crackleBuf = buf;
+      return buf;
+    };
+
+    const canPlay = () => Boolean(state && state.settings && state.settings.foleyEnabled && ctx && ctx.state === 'running');
+
+    return {
+      unlock() {
+        try {
+          const ac = ensureCtx();
+          if (ac && ac.state === 'running') this.syncCrackle();
+        } catch (e) {}
+      },
+      shelfTick() {
+        try {
+          if (!canPlay()) return;
+          const now = ctx.currentTime;
+          const src = ctx.createBufferSource(); src.buffer = getNoise(ctx);
+          const bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.setValueAtTime(1680 + Math.random() * 260, now); bp.Q.value = 2.6;
+          const g = ctx.createGain();
+          g.gain.setValueAtTime(0.0001, now);
+          g.gain.linearRampToValueAtTime(0.042, now + 0.004);
+          g.gain.exponentialRampToValueAtTime(0.0001, now + 0.026);
+          src.connect(bp); bp.connect(g); g.connect(ctx.destination);
+          src.start(now, Math.random() * 0.2, 0.03);
+        } catch (e) {}
+      },
+      sleeveSlide() {
+        try {
+          if (!canPlay()) return;
+          const now = ctx.currentTime;
+          const src = ctx.createBufferSource(); src.buffer = getNoise(ctx);
+          const lp = ctx.createBiquadFilter(); lp.type = 'lowpass';
+          lp.frequency.setValueAtTime(420, now);
+          lp.frequency.exponentialRampToValueAtTime(1180, now + 0.075);
+          lp.frequency.exponentialRampToValueAtTime(340, now + 0.19);
+          const hp = ctx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 130;
+          const g = ctx.createGain();
+          g.gain.setValueAtTime(0.0001, now);
+          g.gain.linearRampToValueAtTime(0.052, now + 0.045);
+          g.gain.exponentialRampToValueAtTime(0.0001, now + 0.195);
+          src.connect(hp); hp.connect(lp); lp.connect(g); g.connect(ctx.destination);
+          src.start(now, Math.random() * 0.15, 0.21);
+        } catch (e) {}
+      },
+      needleDrop() {
+        try {
+          if (!canPlay()) return;
+          const now = ctx.currentTime;
+          // Warm stylus-on-vinyl low-frequency thump
+          const osc = ctx.createOscillator(); osc.type = 'triangle';
+          osc.frequency.setValueAtTime(94, now);
+          osc.frequency.exponentialRampToValueAtTime(42, now + 0.11);
+          const og = ctx.createGain();
+          og.gain.setValueAtTime(0.0001, now);
+          og.gain.linearRampToValueAtTime(0.11, now + 0.008);
+          og.gain.exponentialRampToValueAtTime(0.0001, now + 0.14);
+          osc.connect(og); og.connect(ctx.destination);
+          osc.start(now); osc.stop(now + 0.15);
+          // 3 tiny lead-in dust crackles over ~160ms
+          [0.018, 0.068, 0.122].forEach((offset, idx) => {
+            const src = ctx.createBufferSource(); src.buffer = getNoise(ctx);
+            const hp = ctx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 2400 + idx * 500;
+            const g = ctx.createGain();
+            g.gain.setValueAtTime(0.0001, now + offset);
+            g.gain.linearRampToValueAtTime(0.032 - idx * 0.006, now + offset + 0.002);
+            g.gain.exponentialRampToValueAtTime(0.0001, now + offset + 0.018);
+            src.connect(hp); hp.connect(g); g.connect(ctx.destination);
+            src.start(now + offset, Math.random() * 0.2, 0.022);
+          });
+        } catch (e) {}
+      },
+      syncCrackle() {
+        try {
+          const want = Boolean(canPlay() && state.settings.crackleEnabled && state.view === 'player' && state.isPlaying);
+          if (want) {
+            if (!crackleActive) {
+              const src = ctx.createBufferSource();
+              src.buffer = getCrackleBuf(ctx);
+              src.loop = true;
+              const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 3400;
+              const g = ctx.createGain();
+              g.gain.setValueAtTime(0.0001, ctx.currentTime);
+              g.gain.setTargetAtTime(0.032, ctx.currentTime, 0.22);
+              src.connect(lp); lp.connect(g); g.connect(ctx.destination);
+              src.start();
+              crackleSrc = src; crackleGain = g; crackleActive = true;
+            }
+          } else if (crackleActive) {
+            const g = crackleGain, s = crackleSrc;
+            crackleActive = false; crackleGain = null; crackleSrc = null;
+            if (g && ctx) {
+              g.gain.setTargetAtTime(0.0001, ctx.currentTime, 0.08);
+              setTimeout(() => { try { if (s) s.stop(); } catch (e) {} }, 320);
+            }
+          }
+        } catch (e) {}
+      },
+    };
+  })();
+
+  /* ==========================================================================
      6. UNIFIED 3D WEBGL STAGE — TRUE-TO-SIZE PHYSICAL PROPORTIONS
      Real 12" LP Ratios:
-       Jacket: 315 × 315 × 5.8 mm  -> SLEEVE_SIZE = 3.60, SLEEVE_DEPTH = 0.068
+       Jacket: 315 × 315 × 6.2 mm  -> SLEEVE_SIZE = 3.60, SLEEVE_DEPTH = 0.074
        Vinyl:  300 × 1.9 mm        -> VINYL_RAD = 1.714, VINYL_THICK = 0.022
        Label:  100 mm (33.3% disc) -> VINYL_RAD * 0.333
        Hole:   7.24 mm (2.41% disc)-> VINYL_RAD * 0.0241
@@ -3735,14 +4194,18 @@
 
   const GL = {
     ready: false,
-    renderer: null, scene: null, camera: null, dummyTex: null,
+    renderer: null, scene: null, camera: null, dummyTex: null, envRT: null,
+    lights: null, lightPresetIdx: 0, curLight: null,
+    paperBumpTex: null, paperRoughTex: null, labelBumpTex: null, shadowTex: null,
     sleeveGroup: null, sleeves: [],
     vinylGroup: null, vinylBody: null, vinylShaderMat: null, vinylEdgeMat: null,
     topFace: null, bottomFace: null, labelMesh: null, labelMat: null, labelMeshB: null, labelMatB: null,
     holeRing: null, hole: null, holeRingB: null, holeB: null,
     insertGroup: null, insertMesh: null, insertFrontMat: null, insertBackMat: null, insertEdgeMat: null,
     insertAspectFront: 1.0, insertAspectBack: 1.0,
-    deckGroup: null, tonearmPivot: null, deckMaterials: [], deckOpacity: 0,
+    deckGroup: null, tonearmPivot: null, tonearmArmGroup: null, tonearmShadowPivot: null, tonearmShadowMat: null,
+    tonearmState: { angle: 0.04, lift: 1.0, prevPlaying: false, prevUid: '', scrubCueTimer: 0, landed: false },
+    deckMaterials: [], deckOpacity: 0,
     sleeveTexCache: new Map(), vinylTexCache: new Map(), insertTexCache: new Map(),
     activeVinylKey: '', activeInsertKey: '',
     shelfPos: 0, shelfTarget: 0, shelfVel: 0, isDraggingShelf: false,
@@ -3755,6 +4218,21 @@
     pullOutProgress: 0, reinsertAnim: 0,
     lastT: 0, width: 1, height: 1,
   };
+
+  function bakeRoomEnvironment() {
+    if (!GL.renderer || !GL.scene) return;
+    try {
+      if (GL.envRT) { GL.envRT.dispose(); GL.envRT = null; }
+      const pmrem = new THREE.PMREMGenerator(GL.renderer);
+      const roomEnv = new RoomEnvironment();
+      const envRT = pmrem.fromScene(roomEnv, 0.04);
+      GL.scene.environment = envRT.texture;
+      GL.scene.environmentIntensity = LIGHTING_PRESETS[GL.lightPresetIdx].envIntensity;
+      GL.envRT = envRT;
+      roomEnv.dispose();
+      pmrem.dispose();
+    } catch (e) {}
+  }
 
   function initGL() {
     const canvas = $('gl');
@@ -3769,7 +4247,8 @@
     canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); }, false);
     canvas.addEventListener('webglcontextrestored', () => {
       GL.sleeveTexCache.clear(); GL.vinylTexCache.clear(); GL.insertTexCache.clear();
-      GL.activeVinylKey = ''; GL.activeInsertKey = ''; resizeGL();
+      GL.activeVinylKey = ''; GL.activeInsertKey = '';
+      bakeRoomEnvironment(); resizeGL();
     }, false);
 
     const scene = new THREE.Scene(); GL.scene = scene;
@@ -3777,10 +4256,27 @@
     camera.position.set(0, 0.12, 12.2);
     GL.camera = camera;
 
-    scene.add(new THREE.AmbientLight(0xf6f2ea, 0.82));
-    const key = new THREE.DirectionalLight(0xffffff, 1.55); key.position.set(-4.2, 6.5, 9.8); scene.add(key);
-    const rim = new THREE.DirectionalLight(0xffddb8, 0.95); rim.position.set(6.0, 2.5, 6.0); scene.add(rim);
-    const fill = new THREE.DirectionalLight(0xc8dcff, 0.55); fill.position.set(-5.0, -2.5, 6.5); scene.add(fill);
+    // Studio IBL reflections via RoomEnvironment + PMREMGenerator (disposed immediately after bake!)
+    bakeRoomEnvironment();
+
+    // Reusable procedural tactile surface maps (baked once!)
+    const paperMaps = buildPaperGrainTextures();
+    GL.paperBumpTex = paperMaps.bump;
+    GL.paperRoughTex = paperMaps.rough;
+    GL.labelBumpTex = buildLabelStamperBump();
+    GL.shadowTex = buildTonearmShadowTex();
+
+    const p0 = LIGHTING_PRESETS[GL.lightPresetIdx] || LIGHTING_PRESETS[0];
+    const amb  = new THREE.AmbientLight(p0.ambCol, p0.ambInt); scene.add(amb);
+    const key  = new THREE.DirectionalLight(p0.keyCol, p0.keyInt); key.position.set(...p0.keyPos); scene.add(key);
+    const rim  = new THREE.DirectionalLight(p0.rimCol, p0.rimInt); rim.position.set(...p0.rimPos); scene.add(rim);
+    const fill = new THREE.DirectionalLight(p0.fillCol, p0.fillInt); fill.position.set(...p0.fillPos); scene.add(fill);
+    GL.lights = { amb, key, rim, fill };
+    GL.curLight = {
+      envIntensity: p0.envIntensity, backlight: p0.backlight,
+      vDir1: new THREE.Vector3(...p0.vDir1), vDir2: new THREE.Vector3(...p0.vDir2), vDir3: new THREE.Vector3(...p0.vDir3),
+      vCol1: new THREE.Color(...p0.vCol1),   vCol2: new THREE.Color(...p0.vCol2),   vCol3: new THREE.Color(...p0.vCol3),
+    };
 
     buildSleevesPool();
     buildVinylRecord();
@@ -3802,24 +4298,34 @@
     const boxGeo = new THREE.BoxGeometry(SLEEVE_SIZE, SLEEVE_SIZE, SLEEVE_DEPTH);
     const frontReflGeo = new THREE.PlaneGeometry(SLEEVE_SIZE, SLEEVE_SIZE * 0.50);
     const spineReflGeo = new THREE.PlaneGeometry(SLEEVE_DEPTH, SLEEVE_SIZE * 0.50);
-    // Subtle archival clear poly-sleeve top & spine rim highlight (like image_3.png!)
+    // Archival clear polyethylene outer sleeve geometry (wraps tightly around cardboard jacket)
     const polyGeo = new THREE.BoxGeometry(SLEEVE_SIZE * 1.012, SLEEVE_SIZE * 1.012, SLEEVE_DEPTH * 1.38);
 
     for (let i = 0; i < MAX_COVER_SLOTS; i++) {
       const group = new THREE.Group();
-      const openMat  = new THREE.MeshStandardMaterial({ color: 0x16161a, roughness: 0.72, metalness: 0.04, transparent: false });
-      const spineMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.42, metalness: 0.05, transparent: false });
-      const edgeMat  = new THREE.MeshStandardMaterial({ color: 0x18181c, roughness: 0.62, metalness: 0.04, transparent: false });
-      const frontMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.34, metalness: 0.04, transparent: false });
-      const backMat  = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.44, metalness: 0.04, transparent: false });
+      const openMat  = new THREE.MeshStandardMaterial({ color: 0x16161a, roughness: 0.78, metalness: 0.04, transparent: false });
+      const spineMat = new THREE.MeshStandardMaterial({
+        color: 0xffffff, roughness: 0.76, metalness: 0.03,
+        bumpMap: GL.paperBumpTex, bumpScale: 0.008, roughnessMap: GL.paperRoughTex, transparent: false
+      });
+      const edgeMat  = new THREE.MeshStandardMaterial({ color: 0x18181c, roughness: 0.68, metalness: 0.04, transparent: false });
+      const frontMat = new THREE.MeshStandardMaterial({
+        color: 0xffffff, roughness: 0.74, metalness: 0.03,
+        bumpMap: GL.paperBumpTex, bumpScale: 0.008, roughnessMap: GL.paperRoughTex, transparent: false
+      });
+      const backMat  = new THREE.MeshStandardMaterial({
+        color: 0xffffff, roughness: 0.80, metalness: 0.03,
+        bumpMap: GL.paperBumpTex, bumpScale: 0.008, roughnessMap: GL.paperRoughTex, transparent: false
+      });
 
       const mesh = new THREE.Mesh(boxGeo, [openMat, spineMat, edgeMat, edgeMat, frontMat, backMat]);
       group.add(mesh);
 
-      // Whisper-subtle clear protective archival poly-sleeve sheen (visible on shelf like image_3.png!)
-      const polyMat = new THREE.MeshStandardMaterial({
-        color: 0xffffff, roughness: 0.14, metalness: 0.08,
-        transparent: true, opacity: 0.065, depthWrite: false
+      // View-dependent Fresnel Clear Poly Outer Sleeve (invisible head-on, crisp sheen at angles & edges!)
+      const polyMat = new THREE.ShaderMaterial({
+        vertexShader: POLY_VERT, fragmentShader: POLY_FRAG,
+        uniforms: { uOpacity: { value: 1.0 }, uTint: { value: new THREE.Color(0xf6f8ff) } },
+        transparent: true, depthWrite: false, side: THREE.FrontSide
       });
       const polyMesh = new THREE.Mesh(polyGeo, polyMat);
       group.add(polyMesh);
@@ -3887,6 +4393,10 @@
         uLightDir1:    { value: new THREE.Vector3(-0.45, 0.72, 0.85) },
         uLightDir2:    { value: new THREE.Vector3(0.75, -0.35, 0.62) },
         uLightDir3:    { value: new THREE.Vector3(0.15, 0.35, 0.95) },
+        uLightCol1:    { value: new THREE.Color(1.0, 0.99, 0.97) },
+        uLightCol2:    { value: new THREE.Color(1.0, 0.87, 0.72) },
+        uLightCol3:    { value: new THREE.Color(0.84, 0.91, 1.0) },
+        uBacklight:    { value: 0.0 },
       },
       transparent: true, side: THREE.FrontSide,
     });
@@ -3918,16 +4428,24 @@
     group.add(body);
 
     const lblGeo = new THREE.CircleGeometry(VINYL_RAD * 0.3333, 96);
-    // True 100mm LP center paper label — Side A (+Z)
-    const labelMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.72, metalness: 0.02, transparent: true, opacity: 1.0 });
+    // True 100mm LP center paper label — Side A (+Z) with debossed 32mm & 68mm stamper relief!
+    const labelMat = new THREE.MeshStandardMaterial({
+      color: 0xffffff, roughness: 0.76, metalness: 0.02,
+      bumpMap: GL.labelBumpTex, bumpScale: 0.012,
+      transparent: true, opacity: 1.0
+    });
     GL.labelMat = labelMat;
     const labelMesh = new THREE.Mesh(lblGeo, labelMat);
     labelMesh.position.z = VINYL_THICK / 2 + 0.0035;
     GL.labelMesh = labelMesh;
     group.add(labelMesh);
 
-    // True 100mm LP center paper label — Side B (-Z)
-    const labelMatB = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.72, metalness: 0.02, transparent: true, opacity: 1.0 });
+    // True 100mm LP center paper label — Side B (-Z) with debossed 32mm & 68mm stamper relief!
+    const labelMatB = new THREE.MeshStandardMaterial({
+      color: 0xffffff, roughness: 0.76, metalness: 0.02,
+      bumpMap: GL.labelBumpTex, bumpScale: 0.012,
+      transparent: true, opacity: 1.0
+    });
     GL.labelMatB = labelMatB;
     const labelMeshB = new THREE.Mesh(lblGeo, labelMatB);
     labelMeshB.position.z = -VINYL_THICK / 2 - 0.0035;
@@ -3965,9 +4483,17 @@
     const group = new THREE.Group();
     GL.insertGroup = group;
 
-    const frontMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.68, metalness: 0.02, transparent: true, opacity: 1.0 });
-    const backMat  = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.68, metalness: 0.02, transparent: true, opacity: 1.0 });
-    const edgeMat  = new THREE.MeshStandardMaterial({ color: 0xdad3c4, roughness: 0.80, metalness: 0.02, transparent: true, opacity: 1.0 });
+    const frontMat = new THREE.MeshStandardMaterial({
+      color: 0xffffff, roughness: 0.84, metalness: 0.01,
+      bumpMap: GL.paperBumpTex, bumpScale: 0.008, roughnessMap: GL.paperRoughTex,
+      transparent: true, opacity: 1.0
+    });
+    const backMat  = new THREE.MeshStandardMaterial({
+      color: 0xffffff, roughness: 0.84, metalness: 0.01,
+      bumpMap: GL.paperBumpTex, bumpScale: 0.008, roughnessMap: GL.paperRoughTex,
+      transparent: true, opacity: 1.0
+    });
+    const edgeMat  = new THREE.MeshStandardMaterial({ color: 0xdad3c4, roughness: 0.82, metalness: 0.02, transparent: true, opacity: 1.0 });
     GL.insertFrontMat = frontMat;
     GL.insertBackMat  = backMat;
     GL.insertEdgeMat  = edgeMat;
@@ -3985,40 +4511,60 @@
     const deck = new THREE.Group();
     GL.deckGroup = deck;
 
-    const platterMat = new THREE.MeshStandardMaterial({ color: 0x16161b, roughness: 0.34, metalness: 0.72, transparent: true, opacity: 0 });
+    const platterMat = new THREE.MeshStandardMaterial({ color: 0x16161b, roughness: 0.30, metalness: 0.78, transparent: true, opacity: 0 });
     const platter = new THREE.Mesh(new THREE.CylinderGeometry(VINYL_RAD * 1.045, VINYL_RAD * 1.07, 0.14, 128), platterMat);
     platter.rotation.x = Math.PI / 2; platter.position.z = -0.095; deck.add(platter);
 
-    const ringMat = new THREE.MeshStandardMaterial({ color: 0x8a8680, roughness: 0.25, metalness: 0.88, transparent: true, opacity: 0 });
+    const ringMat = new THREE.MeshStandardMaterial({ color: 0x8a8680, roughness: 0.22, metalness: 0.90, transparent: true, opacity: 0 });
     const ring = new THREE.Mesh(new THREE.TorusGeometry(VINYL_RAD * 1.045, 0.014, 16, 128), ringMat);
     ring.position.z = -0.02; deck.add(ring);
 
-    const spindleMat = new THREE.MeshStandardMaterial({ color: 0xd4d0c8, roughness: 0.22, metalness: 0.9, transparent: true, opacity: 0 });
+    const spindleMat = new THREE.MeshStandardMaterial({ color: 0xd4d0c8, roughness: 0.18, metalness: 0.92, transparent: true, opacity: 0 });
     const spindle = new THREE.Mesh(new THREE.CylinderGeometry(0.034, 0.040, 0.20, 24), spindleMat);
     spindle.rotation.x = Math.PI / 2; spindle.position.z = 0.075; deck.add(spindle);
+
+    const wandLen = VINYL_RAD * 1.32;
+
+    // Soft radial contact shadow plane lying right on the platter/vinyl surface beneath the tonearm & headshell!
+    const shadowPivot = new THREE.Group();
+    shadowPivot.position.set(VINYL_RAD * 1.14 + 0.045, VINYL_RAD * 0.88 - 0.055, 0.026);
+    const shadowMat = new THREE.MeshBasicMaterial({
+      map: GL.shadowTex, transparent: true, opacity: 0.0, depthWrite: false
+    });
+    const shadowMesh = new THREE.Mesh(new THREE.PlaneGeometry(0.68, wandLen * 1.24), shadowMat);
+    shadowMesh.position.set(0.04, -wandLen * 0.58, 0);
+    shadowPivot.add(shadowMesh);
+    deck.add(shadowPivot);
+    GL.tonearmShadowPivot = shadowPivot;
+    GL.tonearmShadowMat = shadowMat;
 
     const armPivot = new THREE.Group();
     armPivot.position.set(VINYL_RAD * 1.14, VINYL_RAD * 0.88, 0.13);
     GL.tonearmPivot = armPivot;
 
-    const metalDark = new THREE.MeshStandardMaterial({ color: 0x26262d, roughness: 0.32, metalness: 0.82, transparent: true, opacity: 0 });
-    const metalSilver = new THREE.MeshStandardMaterial({ color: 0xc8c4bc, roughness: 0.22, metalness: 0.9, transparent: true, opacity: 0 });
-    const brassAccent = new THREE.MeshStandardMaterial({ color: 0xd8a45e, roughness: 0.28, metalness: 0.85, transparent: true, opacity: 0 });
+    const metalDark = new THREE.MeshStandardMaterial({ color: 0x26262d, roughness: 0.30, metalness: 0.84, transparent: true, opacity: 0 });
+    const metalSilver = new THREE.MeshStandardMaterial({ color: 0xc8c4bc, roughness: 0.20, metalness: 0.92, transparent: true, opacity: 0 });
+    const brassAccent = new THREE.MeshStandardMaterial({ color: 0xd8a45e, roughness: 0.26, metalness: 0.88, transparent: true, opacity: 0 });
 
     const base = new THREE.Mesh(new THREE.CylinderGeometry(0.23, 0.27, 0.16, 32), metalDark); base.rotation.x = Math.PI / 2; armPivot.add(base);
     const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.13, 0.20, 32), metalSilver); cap.rotation.x = Math.PI / 2; armPivot.add(cap);
-    const weight = new THREE.Mesh(new THREE.CylinderGeometry(0.10, 0.10, 0.26, 24), metalDark); weight.position.set(0, 0.32, 0.04); armPivot.add(weight);
 
-    const wandLen = VINYL_RAD * 1.32;
+    // Sub-group for realistic vertical Z-axis cueing (lifts counterweight, wand & headshell smoothly off the vinyl!)
+    const armGroup = new THREE.Group();
+    const weight = new THREE.Mesh(new THREE.CylinderGeometry(0.10, 0.10, 0.26, 24), metalDark); weight.position.set(0, 0.32, 0.04); armGroup.add(weight);
+
     const wand = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.018, wandLen, 16), metalSilver);
-    wand.position.set(0, -wandLen / 2, 0.04); armPivot.add(wand);
+    wand.position.set(0, -wandLen / 2, 0.04); armGroup.add(wand);
 
     const headshell = new THREE.Group();
     headshell.position.set(0, -wandLen, 0.04);
     headshell.rotation.z = 0.28;
     const shellBox = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.32, 0.065), metalDark); shellBox.position.set(0, -0.14, -0.02); headshell.add(shellBox);
     const cart = new THREE.Mesh(new THREE.BoxGeometry(0.095, 0.17, 0.065), brassAccent); cart.position.set(0, -0.22, -0.05); headshell.add(cart);
-    armPivot.add(headshell);
+    armGroup.add(headshell);
+
+    armPivot.add(armGroup);
+    GL.tonearmArmGroup = armGroup;
 
     deck.add(armPivot);
     deck.visible = false;
@@ -4048,18 +4594,39 @@
     return { x: ndcX * (worldW / 2), y: ndcY * (worldH / 2) + GL.camera.position.y, w: (rect.width / W) * worldW, h: (rect.height / H) * worldH, worldW, worldH };
   }
 
-  function ensureSleeveTextures(slot, track, index) {
+  function evictSleeveCacheIfNeeded() {
+    if (GL.sleeveTexCache.size < 18) return;
+    const inUse = new Set(GL.sleeves.map(s => s.boundKey).filter(Boolean));
+    for (const [k, old] of GL.sleeveTexCache.entries()) {
+      if (GL.sleeveTexCache.size < 16) break;
+      if (inUse.has(k)) continue;
+      if (old) {
+        if (old.front) old.front.dispose();
+        if (old.back)  old.back.dispose();
+        if (old.spine) old.spine.dispose();
+        if (old.open)  old.open.dispose();
+      }
+      GL.sleeveTexCache.delete(k);
+    }
+  }
+
+  function ensureSleeveTextures(slot, track, index, highRes = false) {
     const rset = getEffectiveRealSet(track);
     const frontUrl = rset.frontUrl || track.artwork || '';
     const backUrl  = rset.backUrl  || '';
     const spineUrl = rset.spineUrl || '';
     const tlLen = Array.isArray(track.tracklist) ? track.tracklist.length : 0;
-    const key = `${track.uid}|${frontUrl}|${track.mbCatno || ''}|${spineUrl}|${backUrl}|${tlLen}`;
+    const key = `${track.uid}|${frontUrl}|${track.mbCatno || ''}|${spineUrl}|${backUrl}|${tlLen}|${highRes ? 'hi' : 'lo'}`;
     if (slot.boundKey === key) return;
     slot.boundKey = key;
 
     const cached = GL.sleeveTexCache.get(key);
-    if (cached) { applySleeveTexToSlot(slot, cached); return; }
+    if (cached) {
+      GL.sleeveTexCache.delete(key);
+      GL.sleeveTexCache.set(key, cached);
+      applySleeveTexToSlot(slot, cached);
+      return;
+    }
 
     const pal = getTrackPalette(track);
     const spec = resolveVinylSpec(track);
@@ -4068,12 +4635,13 @@
     const immediateSpine = spineUrl ? (loadedImageCache.get(spineUrl.replace(/^http:\/\//i, 'https://')) || null) : null;
 
     const pack = {
-      front: buildSleeveFrontTexture(track, pal, immediateCover),
-      back:  buildSleeveBackTexture(track, pal, spec, immediateCover, immediateBack),
+      front: buildSleeveFrontTexture(track, pal, immediateCover, highRes),
+      back:  buildSleeveBackTexture(track, pal, spec, immediateCover, immediateBack, highRes),
       spine: buildSleeveSpineTexture(track, pal, spec, immediateSpine),
       open:  buildSleeveOpenEdgeTexture(pal),
       pal
     };
+    evictSleeveCacheIfNeeded();
     GL.sleeveTexCache.set(key, pack);
     applySleeveTexToSlot(slot, pack);
 
@@ -4094,16 +4662,19 @@
         if (cImg && track.artwork) paletteCache.set(track.artwork, extracted);
         const freshSpec = resolveVinylSpec(track);
         const upgraded = {
-          front: buildSleeveFrontTexture(track, extracted, cImg),
-          back:  buildSleeveBackTexture(track, extracted, freshSpec, cImg, bImg),
+          front: buildSleeveFrontTexture(track, extracted, cImg, highRes),
+          back:  buildSleeveBackTexture(track, extracted, freshSpec, cImg, bImg, highRes),
           spine: buildSleeveSpineTexture(track, extracted, freshSpec, sImg),
           open:  buildSleeveOpenEdgeTexture(extracted),
           pal: extracted
         };
-        if (pack.front) pack.front.dispose();
-        if (pack.back) pack.back.dispose();
-        if (pack.spine) pack.spine.dispose();
-        if (pack.open) pack.open.dispose();
+        const prev = GL.sleeveTexCache.get(key);
+        if (prev && prev !== upgraded) {
+          if (prev.front) prev.front.dispose();
+          if (prev.back)  prev.back.dispose();
+          if (prev.spine) prev.spine.dispose();
+          if (prev.open)  prev.open.dispose();
+        }
         GL.sleeveTexCache.set(key, upgraded);
         if (slot.boundKey === key) applySleeveTexToSlot(slot, upgraded);
 
@@ -4133,7 +4704,8 @@
     const spec = resolveVinylSpec(track);
     const rset = getEffectiveRealSet(track);
     const tlLen = Array.isArray(track.tracklist) ? track.tracklist.length : 0;
-    const key = `${track.uid}|${track.artwork}|${rset.discUrl}|${rset.labelAUrl}|${rset.labelBUrl}|${spec.modeId}|${spec.style}|${spec.primary}|${tlLen}`;
+    const highRes = state.view === 'detail';
+    const key = `${track.uid}|${track.artwork}|${rset.discUrl}|${rset.labelAUrl}|${rset.labelBUrl}|${spec.modeId}|${spec.style}|${spec.primary}|${tlLen}|${highRes ? 'hi' : 'lo'}`;
     if (!forceRebuild && GL.activeVinylKey === key) return;
     GL.activeVinylKey = key;
 
@@ -4170,6 +4742,8 @@
 
     if (!forceRebuild && GL.vinylTexCache.has(key)) {
       const c = GL.vinylTexCache.get(key);
+      GL.vinylTexCache.delete(key);
+      GL.vinylTexCache.set(key, c);
       applyPack(c, c.isFullDiscScan);
       return;
     }
@@ -4191,11 +4765,18 @@
 
     const pack = {
       art: buildVinylArtTexture(track, spec, coverImg, fullDiscImg),
-      label: buildCenterLabelTexture(track, spec, coverImg, 'A', labelAImg),
-      labelB: buildCenterLabelTexture(track, spec, coverImg, 'B', labelBImg || labelAImg),
+      label: buildCenterLabelTexture(track, spec, coverImg, 'A', labelAImg, highRes),
+      labelB: buildCenterLabelTexture(track, spec, coverImg, 'B', labelBImg || labelAImg, highRes),
       isFullDiscScan,
       hasRealLabel,
     };
+    const prevSame = GL.vinylTexCache.get(key);
+    if (prevSame) {
+      if (prevSame.art) prevSame.art.dispose();
+      if (prevSame.label) prevSame.label.dispose();
+      if (prevSame.labelB) prevSame.labelB.dispose();
+      GL.vinylTexCache.delete(key);
+    }
     if (GL.vinylTexCache.size >= 10) {
       const oldest = GL.vinylTexCache.keys().next().value;
       const old = GL.vinylTexCache.get(oldest);
@@ -4303,11 +4884,42 @@
               - Inside · 360°: Full 12" Printed Inner Sleeve centered & rotatable 360°
               - Vinyl · 360°: Full 12" Double-Sided Vinyl centered & rotatable 360°
      ========================================================================== */
+  const _tmpCol = new THREE.Color();
+  const _tmpVec = new THREE.Vector3();
+
   function tickGL(now) {
     requestAnimationFrame(tickGL);
     if (!GL.ready) return;
     const dt = Math.min(0.05, Math.max(0.001, (now - GL.lastT) / 1000));
     GL.lastT = now;
+
+    // Smoothly lerp Studio Lighting Preset (directional lights + RoomEnvironment IBL + VINYL_FRAG uniforms)
+    const lp = LIGHTING_PRESETS[GL.lightPresetIdx] || LIGHTING_PRESETS[0];
+    if (GL.lights && GL.curLight) {
+      const kL = 1 - Math.pow(0.0035, dt);
+      GL.lights.amb.color.lerp(_tmpCol.setHex(lp.ambCol), kL);
+      GL.lights.amb.intensity = lerp(GL.lights.amb.intensity, lp.ambInt, kL);
+      GL.lights.key.color.lerp(_tmpCol.setHex(lp.keyCol), kL);
+      GL.lights.key.intensity = lerp(GL.lights.key.intensity, lp.keyInt, kL);
+      GL.lights.key.position.lerp(_tmpVec.set(lp.keyPos[0], lp.keyPos[1], lp.keyPos[2]), kL);
+      GL.lights.rim.color.lerp(_tmpCol.setHex(lp.rimCol), kL);
+      GL.lights.rim.intensity = lerp(GL.lights.rim.intensity, lp.rimInt, kL);
+      GL.lights.rim.position.lerp(_tmpVec.set(lp.rimPos[0], lp.rimPos[1], lp.rimPos[2]), kL);
+      GL.lights.fill.color.lerp(_tmpCol.setHex(lp.fillCol), kL);
+      GL.lights.fill.intensity = lerp(GL.lights.fill.intensity, lp.fillInt, kL);
+      GL.lights.fill.position.lerp(_tmpVec.set(lp.fillPos[0], lp.fillPos[1], lp.fillPos[2]), kL);
+
+      GL.curLight.envIntensity = lerp(GL.curLight.envIntensity, lp.envIntensity, kL);
+      GL.curLight.backlight    = lerp(GL.curLight.backlight, lp.backlight, kL);
+      GL.scene.environmentIntensity = GL.curLight.envIntensity;
+
+      GL.curLight.vDir1.lerp(_tmpVec.set(lp.vDir1[0], lp.vDir1[1], lp.vDir1[2]), kL);
+      GL.curLight.vDir2.lerp(_tmpVec.set(lp.vDir2[0], lp.vDir2[1], lp.vDir2[2]), kL);
+      GL.curLight.vDir3.lerp(_tmpVec.set(lp.vDir3[0], lp.vDir3[1], lp.vDir3[2]), kL);
+      GL.curLight.vCol1.lerp(_tmpCol.setRGB(lp.vCol1[0], lp.vCol1[1], lp.vCol1[2]), kL);
+      GL.curLight.vCol2.lerp(_tmpCol.setRGB(lp.vCol2[0], lp.vCol2[1], lp.vCol2[2]), kL);
+      GL.curLight.vCol3.lerp(_tmpCol.setRGB(lp.vCol3[0], lp.vCol3[1], lp.vCol3[2]), kL);
+    }
 
     const maxIdx = Math.max(0, state.library.length - 1);
     if (!GL.isDraggingShelf) {
@@ -4352,6 +4964,7 @@
       GL.vinylGroup.visible = false; GL.deckGroup.visible = false;
       if (GL.insertGroup) GL.insertGroup.visible = false;
       GL.renderer.render(GL.scene, GL.camera);
+      updateAnatomyHotspots();
       return;
     }
 
@@ -4367,8 +4980,23 @@
     const breathe = Math.sin(sec * 0.75) * 0.08;
     GL.vinylShaderMat.uniforms.uTime.value = sec;
     GL.vinylShaderMat.uniforms.uWaterTilt.value = GL.tiltY + Math.sin(GL.orbitY) * 0.35;
-    GL.vinylShaderMat.uniforms.uLightDir1.value.set(-0.45 + GL.tiltY * 0.45 + breathe, 0.72 - GL.tiltX * 0.4, 0.85);
-    GL.vinylShaderMat.uniforms.uLightDir2.value.set(0.75 - GL.tiltY * 0.35, -0.35 + GL.tiltX * 0.3, 0.62);
+    if (GL.curLight) {
+      GL.vinylShaderMat.uniforms.uLightDir1.value.set(
+        GL.curLight.vDir1.x + GL.tiltY * 0.42 + breathe,
+        GL.curLight.vDir1.y - GL.tiltX * 0.36,
+        GL.curLight.vDir1.z
+      );
+      GL.vinylShaderMat.uniforms.uLightDir2.value.set(
+        GL.curLight.vDir2.x - GL.tiltY * 0.32,
+        GL.curLight.vDir2.y + GL.tiltX * 0.28,
+        GL.curLight.vDir2.z
+      );
+      GL.vinylShaderMat.uniforms.uLightDir3.value.copy(GL.curLight.vDir3);
+      GL.vinylShaderMat.uniforms.uLightCol1.value.copy(GL.curLight.vCol1);
+      GL.vinylShaderMat.uniforms.uLightCol2.value.copy(GL.curLight.vCol2);
+      GL.vinylShaderMat.uniforms.uLightCol3.value.copy(GL.curLight.vCol3);
+      GL.vinylShaderMat.uniforms.uBacklight.value = GL.curLight.backlight;
+    }
 
     const centerSlotIdx = Math.floor(MAX_COVER_SLOTS / 2); // 5
 
@@ -4392,7 +5020,7 @@
 
         if (libIdx < 0 || libIdx >= state.library.length) { slot.group.visible = false; continue; }
         slot.group.visible = true;
-        ensureSleeveTextures(slot, state.library[libIdx], libIdx);
+        ensureSleeveTextures(slot, state.library[libIdx], libIdx, false);
 
         const diff = libIdx - GL.shelfPos;
         const absD = Math.abs(diff);
@@ -4426,7 +5054,7 @@
         slot.backMat.color.setScalar(brightness * 0.95);
         slot.spineMat.color.setScalar(brightness * 1.12);
         slot.polyMesh.visible = true;
-        slot.polyMat.opacity = 0.065 * op;
+        slot.polyMat.uniforms.uOpacity.value = op;
         setSleeveOpacity(slot, op);
 
         const reflOp = 0.38 * op * lerp(0.68, 1.0, focus);
@@ -4467,7 +5095,8 @@
 
       const centerSlot = GL.sleeves[centerSlotIdx];
       const track = state.library[state.shelfIndex] || state.library[0];
-      ensureSleeveTextures(centerSlot, track, state.shelfIndex);
+      // Render inspected front & back jackets at razor-sharp 1024×1024 for macro 2.25× zoom!
+      ensureSleeveTextures(centerSlot, track, state.shelfIndex, true);
 
       for (let i = 0; i < MAX_COVER_SLOTS; i++) {
         if (i === centerSlotIdx) continue;
@@ -4571,7 +5200,7 @@
       }
     }
 
-    /* ---------- VIEW 3: NOW PLAYING (33⅓ RPM Turntable Deck) ---------- */
+    /* ---------- VIEW 3: NOW PLAYING (33⅓ RPM Turntable Deck + Mechanical Z-Cueing) ---------- */
     else if (view === 'player') {
       GL.deckOpacity = lerp(GL.deckOpacity, 1.0, kPose);
       if (GL.insertGroup) GL.insertGroup.visible = false;
@@ -4611,9 +5240,58 @@
       GL.deckGroup.scale.setScalar(vp.scale);
       GL.deckMaterials.forEach(m => { m.opacity = GL.deckOpacity; });
 
+      // Realistic vertical Z-axis cueing: lift arm up BEFORE swinging on pause/scrub/track-switch;
+      // swing over groove BEFORE smoothly lowering stylus on play (with subtle damped settle & needle-drop foley)!
+      const ts = GL.tonearmState;
+      const curTrack = getCurrentTrack();
+      const curUid = curTrack ? curTrack.uid : '';
+      if (ts.prevUid && curUid !== ts.prevUid) {
+        ts.scrubCueTimer = 0.44;
+        ts.landed = false;
+      }
+      ts.prevUid = curUid;
+      if (ts.scrubCueTimer > 0) ts.scrubCueTimer = Math.max(0, ts.scrubCueTimer - dt);
+
       const prog = state.duration > 0 ? clamp(state.currentTime / state.duration, 0, 1) : 0;
-      const armTargetAngle = state.isPlaying ? lerp(-0.28, -0.58, prog) : 0.04;
-      GL.tonearmPivot.rotation.z = lerp(GL.tonearmPivot.rotation.z, armTargetAngle, 1 - Math.pow(0.01, dt));
+      const grooveAngle = lerp(-0.28, -0.58, prog);
+      const wantDown = state.isPlaying && ts.scrubCueTimer <= 0;
+      const armTargetAngle = state.isPlaying ? grooveAngle : 0.04;
+
+      if (!wantDown) {
+        // Lift stylus cleanly off grooves first, then swing to rest or new groove position
+        ts.lift = lerp(ts.lift, 1.0, 1 - Math.pow(0.0005, dt));
+        if (ts.lift > 0.50) {
+          ts.angle = lerp(ts.angle, armTargetAngle, 1 - Math.pow(0.0035, dt));
+        }
+        if (ts.lift > 0.40) ts.landed = false;
+      } else {
+        const angErr = Math.abs(ts.angle - armTargetAngle);
+        if (angErr > 0.055) {
+          // Swing over target groove while raised
+          ts.lift = lerp(ts.lift, 1.0, 1 - Math.pow(0.001, dt));
+          ts.angle = lerp(ts.angle, armTargetAngle, 1 - Math.pow(0.0022, dt));
+          ts.landed = false;
+        } else {
+          // Gently track groove & lower stylus smoothly onto vinyl surface
+          ts.angle = lerp(ts.angle, armTargetAngle, 1 - Math.pow(0.015, dt));
+          ts.lift = lerp(ts.lift, 0.0, 1 - Math.pow(0.0045, dt));
+          if (ts.lift < 0.08 && !ts.landed) {
+            ts.landed = true;
+            Foley.needleDrop();
+          }
+        }
+      }
+
+      GL.tonearmPivot.rotation.z = ts.angle;
+      if (GL.tonearmArmGroup) {
+        GL.tonearmArmGroup.position.z = ts.lift * 0.14;
+        GL.tonearmArmGroup.rotation.x = -ts.lift * 0.11;
+      }
+      if (GL.tonearmShadowPivot && GL.tonearmShadowMat) {
+        GL.tonearmShadowPivot.rotation.z = ts.angle;
+        GL.tonearmShadowPivot.scale.setScalar(1.0 + ts.lift * 0.14);
+        GL.tonearmShadowMat.opacity = GL.deckOpacity * lerp(0.56, 0.18, ts.lift);
+      }
     }
 
     GL.vinylGroup.position.set(vp.x, vp.y, vp.z);
@@ -4629,6 +5307,7 @@
 
     if (GL.deckOpacity < 0.02 && view !== 'player') GL.deckGroup.visible = false;
     GL.renderer.render(GL.scene, GL.camera);
+    updateAnatomyHotspots();
   }
 
   /* ==========================================================================
@@ -4647,10 +5326,10 @@
   };
 
   const state = {
-    settings: { officialOnly: true, shuffle: false, repeat: 'all', volume: 85 },
+    settings: { officialOnly: true, shuffle: false, repeat: 'all', volume: 85, foleyEnabled: true, crackleEnabled: false, lightingPreset: 'gallery' },
     library: [], likedUids: [], pressings: {},
     shelfIndex: 0, view: 'shelf', prevViewBeforePlayer: 'detail',
-    inspectFullScreen: false,
+    inspectFullScreen: false, anatomyOpen: false, anatomyPin: -1, hydrated: false,
     addMode: 'search', searchResults: [], searchQuery: '',
     queue: [], queueIndex: 0,
     activeEngine: 'AUDIO', isPlaying: false, hasLoadedTrack: false,
@@ -5120,6 +5799,7 @@
   }
   function seekToRatio(ratio) {
     const r = clamp(ratio, 0, 1);
+    if (GL.tonearmState) GL.tonearmState.scrubCueTimer = 0.36;
     if (state.activeEngine === 'AUDIO') { const el = $('bgAudioPlayer'); if (el && Number.isFinite(el.duration) && el.duration > 0) { el.currentTime = r * el.duration; state.currentTime = el.currentTime; } }
     else if (state.ytReady && state.ytPlayer && state.duration > 0) { const t = r * state.duration; try { state.ytPlayer.seekTo(t, true); } catch (e) {} state.currentTime = t; }
     syncMediaState(); updateScrubber();
@@ -5132,14 +5812,249 @@
   };
 
   /* ==========================================================================
-     11. VIEW ROUTER & CHOREOGRAPHY
+     11. VIEW ROUTER, LIGHTING PRESETS, FOLEY & ANATOMY OF A VINYL
      ========================================================================== */
+  function updateLightingUI() {
+    const lp = LIGHTING_PRESETS[GL.lightPresetIdx] || LIGHTING_PRESETS[0];
+    const l1 = $('dtLightLabel'), l2 = $('fsLightLabel');
+    if (l1) l1.textContent = lp.label;
+    if (l2) l2.textContent = lp.label;
+    const isAlt = lp.id !== 'gallery';
+    const b1 = $('dtLightBtn'), b2 = $('fsLightBtn');
+    if (b1) b1.classList.toggle('active', isAlt);
+    if (b2) b2.classList.toggle('active', isAlt);
+  }
+  window.cycleLightingPreset = function () {
+    GL.lightPresetIdx = (GL.lightPresetIdx + 1) % LIGHTING_PRESETS.length;
+    const lp = LIGHTING_PRESETS[GL.lightPresetIdx];
+    state.settings.lightingPreset = lp.id;
+    saveSettings();
+    updateLightingUI();
+    toast(`Lighting: ${lp.label}`);
+  };
+
+  function updateFoleyBtn() {
+    const b = $('foleyBtn'); if (!b) return;
+    const on = Boolean(state.settings.foleyEnabled);
+    b.innerHTML = `<span class="ico">${on ? FOLEY_ON_SVG : FOLEY_OFF_SVG}</span>`;
+    b.classList.toggle('muted', !on);
+    b.title = on ? 'Tactile sound effects on (tap to mute)' : 'Tactile sound effects muted (tap to enable)';
+  }
+  window.toggleFoley = function () {
+    state.settings.foleyEnabled = !state.settings.foleyEnabled;
+    saveSettings(); updateFoleyBtn(); Foley.unlock(); Foley.syncCrackle();
+    toast(state.settings.foleyEnabled ? 'Tactile sound effects on' : 'Tactile sound effects muted');
+  };
+
+  function updateCrackleBtn() {
+    const b = $('crackleBtn'); if (!b) return;
+    const on = Boolean(state.settings.crackleEnabled);
+    b.classList.toggle('crackle-on', on);
+    b.title = on ? 'Warm vinyl crackle on (tap to turn off)' : 'Warm vinyl surface crackle off (tap to enable)';
+  }
+  window.toggleWarmCrackle = function () {
+    state.settings.crackleEnabled = !state.settings.crackleEnabled;
+    saveSettings(); updateCrackleBtn(); Foley.unlock(); Foley.syncCrackle();
+    toast(state.settings.crackleEnabled ? 'Warm vinyl crackle on' : 'Warm vinyl crackle off');
+  };
+
+  /* Anatomy of a Vinyl — 5 local-space 3D hotspots projected cleanly onto screen every frame */
+  const ANATOMY_ANCHORS = [
+    { r: 0.97, ang:  2.42, eyebrow: '01 · OUTER PERIMETER' },
+    { r: 0.72, ang:  0.62, eyebrow: '02 · GROOVE BANDING' },
+    { r: 0.37, ang: -0.82, eyebrow: '03 · RUNOUT MATRIX' },
+    { r: 0.22, ang:  1.65, eyebrow: '04 · 100MM PAPER LABEL' },
+    { r: 0.84, ang: -2.35, eyebrow: '05 · PRESSING COMPOUND' },
+  ];
+  const _anatVec = new THREE.Vector3();
+  const _anatNorm = new THREE.Vector3();
+  const _anatCamDir = new THREE.Vector3();
+  const _anatWorldPos = new THREE.Vector3();
+
+  function getAnatomyContent(idx, track) {
+    const spec = track ? resolveVinylSpec(track) : null;
+    if (idx === 0) return {
+      title: 'Lead-In Groove & Outer Lip',
+      desc: 'A slightly raised outer bead (groove guard) shields the delicate audio grooves when records are stacked, while the wide lead-in spiral guides the diamond stylus smoothly toward Track 1.'
+    };
+    if (idx === 1) return {
+      title: 'Track Gaps (Silent Bands)',
+      desc: 'Wider, mirror-smooth unmodulated spiral cuts inserted by the mastering lathe between songs — visibly catching more light so you can visually cue any track on the album.'
+    };
+    if (idx === 2) return {
+      title: 'Dead Wax / Runout Groove',
+      desc: 'The smooth inner ring ending in a closed locked groove that keeps the stylus off the paper label. Mastering engineers hand-etch matrix catalog numbers and secret messages right here.'
+    };
+    if (idx === 3) return {
+      title: '100mm Center Label & Stamper Ring',
+      desc: 'Heat-bonded onto raw PVC inside a 100-ton hydraulic press. The concentric 32mm and 68mm circular indentations are left by the metal stamper rings that clamp the record during pressing.'
+    };
+    // Index 4: dynamically tailored to resolveVinylSpec(track)!
+    const style = spec ? spec.style : 'black';
+    const label = spec ? spec.label : '180g Heavyweight Black PVC';
+    if (style === 'water') return {
+      title: `Sealed Liquid-Filled Disc (${label})`,
+      desc: 'Two ultra-thin clear vinyl halves are individually pressed, filled with dyed mineral fluid, and hand-sealed at the rim into a watertight chamber that shifts with gravity as the platter turns.'
+    };
+    if (style === 'glitter') return {
+      title: `Suspended Metallic Glitter (${label})`,
+      desc: 'Fine iridescent metallic flakes are mixed directly into translucent virgin PVC pellets before pressing, catching specular studio and backlight glints across every groove.'
+    };
+    if (style === 'splatter' || style === 'marble') return {
+      title: `Hand-Poured Color Compound (${label})`,
+      desc: 'Pigmented PVC pellets are hand-scattered onto a heated base puck before pressing, creating an organic one-of-a-kind color swirl or radial splatter pattern unique to this exact disc.'
+    };
+    if (spec && spec.translucency > 0.35) return {
+      title: `Translucent Eco-Mix PVC (${label})`,
+      desc: 'Pressed from clear or tinted virgin/bio-vinyl resin without opaque carbon-black pigment, allowing studio backlight to shine straight through the micro-grooves.'
+    };
+    return {
+      title: `180g Heavyweight PVC (${label})`,
+      desc: 'Pressed from audiophile-grade black polyvinyl chloride compounded with carbon black for anti-static stability, flat platter coupling, and minimal surface floor noise.'
+    };
+  }
+
+  function updateAnatomyButtons() {
+    const showBtn = state.view === 'detail' && GL.inspectMode === 'vinyl';
+    ['dtAnatomyBtn', 'fsAnatomyBtn'].forEach(id => {
+      const b = $(id); if (!b) return;
+      b.classList.toggle('hidden', !showBtn);
+      b.classList.toggle('active', showBtn && state.anatomyOpen);
+    });
+  }
+
+  window.closeAnatomyCard = function (ev) {
+    if (ev && ev.stopPropagation) ev.stopPropagation();
+    state.anatomyPin = -1;
+    const card = $('anatCard');
+    if (card) card.classList.remove('open');
+    for (let i = 0; i < ANATOMY_ANCHORS.length; i++) {
+      const p = $('anatPin' + i);
+      if (p) p.classList.remove('selected');
+    }
+  };
+
+  window.toggleAnatomy = function (forceOpen) {
+    const canOpen = state.view === 'detail' && GL.inspectMode === 'vinyl';
+    const next = typeof forceOpen === 'boolean' ? (forceOpen && canOpen) : (!state.anatomyOpen && canOpen);
+    state.anatomyOpen = next;
+    if (!next) closeAnatomyCard();
+    updateAnatomyButtons();
+    updateAnatomyHotspots();
+  };
+
+  window.selectAnatomyPin = function (idx, ev) {
+    if (ev && ev.stopPropagation) ev.stopPropagation();
+    if (!state.anatomyOpen || state.view !== 'detail' || GL.inspectMode !== 'vinyl') return;
+    if (state.anatomyPin === idx) { closeAnatomyCard(); return; }
+    state.anatomyPin = idx;
+    const t = selectedTrack();
+    const info = getAnatomyContent(idx, t);
+    const anc = ANATOMY_ANCHORS[idx];
+    const ey = $('anatEyebrow'), ti = $('anatTitle'), de = $('anatDesc'), card = $('anatCard');
+    if (ey) ey.textContent = anc.eyebrow;
+    if (ti) ti.textContent = info.title;
+    if (de) de.textContent = info.desc;
+    for (let i = 0; i < ANATOMY_ANCHORS.length; i++) {
+      const p = $('anatPin' + i);
+      if (p) p.classList.toggle('selected', i === idx);
+    }
+    if (card) card.classList.add('open');
+    updateAnatomyHotspots();
+  };
+
+  function updateAnatomyHotspots() {
+    const layer = $('anatomyLayer');
+    if (!layer) return;
+    const active = Boolean(
+      GL.ready && state.view === 'detail' && GL.inspectMode === 'vinyl' &&
+      state.anatomyOpen && GL.vinylFocus > 0.55 && GL.vinylGroup && GL.vinylGroup.visible
+    );
+    if (!active) {
+      if (layer.classList.contains('active')) {
+        layer.classList.remove('active');
+        layer.setAttribute('aria-hidden', 'true');
+        for (let i = 0; i < ANATOMY_ANCHORS.length; i++) {
+          const p = $('anatPin' + i);
+          if (p) p.classList.remove('shown');
+        }
+        const card = $('anatCard');
+        if (card) card.classList.remove('open');
+      }
+      return;
+    }
+
+    GL.vinylGroup.updateMatrixWorld(true);
+    // Determine which side of the disc faces the camera (+Z Side A vs -Z Side B) and hide when edge-on
+    _anatNorm.set(0, 0, 1).transformDirection(GL.vinylGroup.matrixWorld);
+    GL.vinylGroup.getWorldPosition(_anatWorldPos);
+    _anatCamDir.copy(GL.camera.position).sub(_anatWorldPos).normalize();
+    const dotFace = _anatNorm.dot(_anatCamDir);
+    const faceSign = dotFace >= 0 ? 1 : -1;
+    const edgeFade = smoothstep(0.22, 0.42, Math.abs(dotFace));
+
+    layer.classList.add('active');
+    layer.setAttribute('aria-hidden', 'false');
+
+    const W = GL.width || window.innerWidth || 390;
+    const H = GL.height || window.innerHeight || 844;
+    const zSurface = faceSign * (VINYL_THICK * 0.5 + 0.014);
+    let selX = W * 0.5, selY = H * 0.5, selVisible = false;
+
+    for (let i = 0; i < ANATOMY_ANCHORS.length; i++) {
+      const pin = $('anatPin' + i);
+      if (!pin) continue;
+      const a = ANATOMY_ANCHORS[i];
+      const rad = VINYL_RAD * a.r;
+      // Mirror X on Side B so labels stay cleanly spread visually
+      _anatVec.set(Math.cos(a.ang) * rad * faceSign, Math.sin(a.ang) * rad, zSurface);
+      _anatVec.applyMatrix4(GL.vinylGroup.matrixWorld);
+      _anatVec.project(GL.camera);
+
+      const inFront = _anatVec.z >= -1 && _anatVec.z <= 1;
+      const sx = (_anatVec.x * 0.5 + 0.5) * W;
+      const sy = (-_anatVec.y * 0.5 + 0.5) * H;
+      const inBounds = inFront && edgeFade > 0.08 && sx >= 16 && sx <= W - 16 && sy >= 54 && sy <= H - 84;
+
+      if (inBounds) {
+        pin.classList.add('shown');
+        pin.style.transform = `translate3d(${sx.toFixed(1)}px, ${sy.toFixed(1)}px, 0)`;
+        pin.style.opacity = edgeFade.toFixed(2);
+        if (i === state.anatomyPin) { selX = sx; selY = sy; selVisible = true; }
+      } else {
+        pin.classList.remove('shown');
+        pin.style.opacity = '0';
+      }
+    }
+
+    const card = $('anatCard');
+    if (card && state.anatomyPin >= 0) {
+      if (selVisible) {
+        card.classList.add('open');
+        const cw = Math.min(296, W - 28);
+        const ch = card.offsetHeight || 132;
+        const cx = clamp(selX - cw * 0.5, 14, W - cw - 14);
+        const preferAbove = selY > H * 0.54;
+        const cy = preferAbove
+          ? clamp(selY - ch - 22, 62, H - ch - 18)
+          : clamp(selY + 24, 62, H - ch - 96);
+        card.style.left = `${cx.toFixed(1)}px`;
+        card.style.top  = `${cy.toFixed(1)}px`;
+      } else {
+        card.classList.remove('open');
+      }
+    }
+  }
+
   function showView(name) {
     const prev = state.view;
     state.view = name;
     if (document.activeElement && typeof document.activeElement.blur === 'function') document.activeElement.blur();
     GL.tiltTargetX = 0; GL.tiltTargetY = 0;
-    if (name !== 'detail' && state.inspectFullScreen) toggleInspectFullScreen(false, true);
+    if (name !== 'detail') {
+      if (state.inspectFullScreen) toggleInspectFullScreen(false, true);
+      if (state.anatomyOpen) toggleAnatomy(false);
+    }
     [['shelf', 'shelfView', 'bdShelf'], ['detail', 'detailView', 'bdDetail'], ['player', 'playerView', 'bdPlayer']].forEach(([n, vid, bdid]) => {
       $(vid).classList.toggle('hide', n !== name);
       $(bdid).classList.toggle('active', n === name);
@@ -5161,11 +6076,13 @@
 
     const active = activeTrackForVisual();
     if (active) {
-      applyVinylTextures(active);
+      // Force highRes 1024x1024 label rebuild when entering Detail inspection!
+      applyVinylTextures(active, name === 'detail');
       applyInsertTextures(active);
       enqueueRealVinylLookup(active, true);
     }
-    updateMiniDock(); syncOverlay();
+    updateAnatomyButtons();
+    updateMiniDock(); syncOverlay(); Foley.syncCrackle();
   }
 
   function updateAmbientGlow() {
@@ -5193,6 +6110,7 @@
     GL.fsZoomTarget = 1.0;
     if (instant) { GL.fsBlend = state.inspectFullScreen ? 1.0 : 0.0; GL.fsZoom = 1.0; }
     paintFsMeta();
+    updateAnatomyButtons();
   };
 
   window.adjustInspectZoom = function (delta) {
@@ -5202,8 +6120,9 @@
   };
 
   window.setInspectMode = function (mode, instant = false) {
+    const prevMode = GL.inspectMode;
     const valid = (mode === 'back' || mode === 'inside' || mode === 'vinyl') ? mode : 'front';
-    const sameSolo = !instant && GL.inspectMode === valid && (valid === 'inside' || valid === 'vinyl');
+    const sameSolo = !instant && prevMode === valid && (valid === 'inside' || valid === 'vinyl');
     GL.inspectMode = valid;
     ['Front', 'Back', 'Inside', 'Vinyl'].forEach(k => {
       const active = k.toLowerCase() === valid;
@@ -5211,6 +6130,8 @@
       if (b1) b1.classList.toggle('active', active);
       if (b2) b2.classList.toggle('active', active);
     });
+    if (!instant && valid === 'inside' && prevMode !== 'inside') Foley.sleeveSlide();
+    if (valid !== 'vinyl' && state.anatomyOpen) toggleAnatomy(false);
     if (sameSolo) {
       // Tap active Inside · 360° or Vinyl · 360° again to smoothly flip 180° between Front/Back or Side A/B!
       GL.orbitTargetY += Math.PI;
@@ -5234,10 +6155,11 @@
     const hint = $('dtOrbitHint');
     if (hint) {
       if (valid === 'inside') hint.textContent = 'DRAG INNER SLEEVE TO ROTATE 360° · TAP INSIDE AGAIN TO FLIP';
-      else if (valid === 'vinyl') hint.textContent = 'DRAG VINYL TO INSPECT 360° · TAP VINYL AGAIN FOR SIDE A / B';
+      else if (valid === 'vinyl') hint.textContent = 'DRAG VINYL TO INSPECT 360° · TAP ANATOMY FOR HOTSPOTS';
       else hint.textContent = 'DRAG RECORD TO ROTATE 360° · TAP EXPAND FOR FULL SCREEN';
     }
     paintFsMeta();
+    updateAnatomyButtons();
     const t = selectedTrack();
     if (t && valid === 'inside') { applyInsertTextures(t); fetchAlbumTracklist(t); }
     if (t && (valid === 'back' || valid === 'vinyl')) { applyVinylTextures(t); fetchAlbumTracklist(t); }
@@ -5246,6 +6168,7 @@
   window.backToShelf = function () { showView('shelf'); renderShelfUI(); };
   window.openDetail = function () {
     const t = selectedTrack(); if (!t) return;
+    Foley.sleeveSlide();
     const sc = $('dtScroll'); if (sc) sc.scrollTop = 0;
     $('dtHead').classList.remove('scrolled');
     paintDetail(); showView('detail');
@@ -5298,6 +6221,7 @@
 
   function onFocusedShelfChanged() {
     const cur = state.library[state.shelfIndex]; if (!cur) return;
+    if (state.hydrated && state.view === 'shelf') Foley.shelfTick();
     updateShelfMeta(); applyVinylTextures(cur); updateAmbientGlow(cur); enqueueRealVinylLookup(cur, true); saveSession();
   }
 
@@ -5616,6 +6540,13 @@
 
     bindOrbitSurface($('dtPreviewSlot'), false);
     bindOrbitSurface($('fsDragStage'), true);
+
+    // Dismiss Anatomy tooltip card cleanly when tapping outside the card or pins
+    document.addEventListener('pointerdown', e => {
+      if (state.anatomyPin >= 0 && e.target && !e.target.closest('#anatCard') && !e.target.closest('.anat-pin')) {
+        closeAnatomyCard();
+      }
+    }, { passive: true });
   }
 
   /* ==========================================================================
@@ -5632,7 +6563,7 @@
     paintStatus(); updatePlayGlyphs();
     const liked = isLiked(t.uid);
     $('likeBtn').classList.toggle('liked', liked); $('likeGlyph').innerHTML = liked ? HEART_FILL_SVG : HEART_SVG;
-    syncOverlay(); updateScrubber();
+    syncOverlay(); updateScrubber(); Foley.syncCrackle();
   }
   function paintStatus() { const s = $('npStatus'); if (s) s.textContent = state.playbackStatus || ''; }
   function updatePlayGlyphs() {
@@ -5788,7 +6719,13 @@
       if (tag === 'input' || tag === 'textarea') { if (e.key === 'Escape' && $('addScrim').classList.contains('open')) closeAddSheet(); return; }
       if ($('addScrim').classList.contains('open')) { if (e.key === 'Escape') closeAddSheet(); return; }
       if (e.key === ' ') { e.preventDefault(); togglePlayPause(); }
-      else if (e.key === 'Escape' || e.key === 'Backspace') { e.preventDefault(); if (state.inspectFullScreen) toggleInspectFullScreen(false); else if (state.view === 'player') backFromPlayer(); else if (state.view === 'detail') backToShelf(); }
+      else if (e.key === 'Escape' || e.key === 'Backspace') {
+        e.preventDefault();
+        if (state.anatomyPin >= 0) closeAnatomyCard();
+        else if (state.inspectFullScreen) toggleInspectFullScreen(false);
+        else if (state.view === 'player') backFromPlayer();
+        else if (state.view === 'detail') backToShelf();
+      }
       else if ((e.key === 'f' || e.key === 'F') && state.view === 'detail') { e.preventDefault(); toggleInspectFullScreen(); }
       else if (e.key === 'ArrowRight') { e.preventDefault(); if (state.view === 'player') nextTrack(false); else if (state.view === 'shelf') stepShelf(1); }
       else if (e.key === 'ArrowLeft') { e.preventDefault(); if (state.view === 'player') prevTrack(); else if (state.view === 'shelf') stepShelf(-1); }
@@ -5836,16 +6773,26 @@
 
   window.addEventListener('load', () => {
     loadPersisted();
+    // Restore saved studio lighting preset before initGL() bakes environment & creates lights
+    const savedLpIdx = LIGHTING_PRESETS.findIndex(p => p.id === state.settings.lightingPreset);
+    GL.lightPresetIdx = savedLpIdx >= 0 ? savedLpIdx : 0;
+
     $('volSlider').value = state.settings.volume;
     $('shuffleBtn').innerHTML = SHUFFLE_SVG; $('addBtn').innerHTML = ADD_SVG;
     $('dtLike').innerHTML = HEART_SVG; $('dtLikeTop').innerHTML = HEART_SVG; $('likeGlyph').innerHTML = HEART_SVG;
     $('officialChip').classList.toggle('on', state.settings.officialOnly);
     updatePlayGlyphs(); updateRepeatBtn(); updateShuffleBtn();
+    updateFoleyBtn(); updateCrackleBtn(); updateLightingUI();
+
+    // Lazily unlock Web Audio Foley on the first user interaction (iOS Safari safe!)
+    const unlockOnce = () => { Foley.unlock(); };
+    ['pointerdown', 'keydown', 'click'].forEach(evt => window.addEventListener(evt, unlockOnce, { passive: true }));
 
     try { initGL(); } catch (e) { console.error('WebGL init failed:', e); }
     setupMediaHandlers(); loadYouTubeApi(); setupAudioEvents(); setupKeyboard();
     bindShelfInteractions(); bindDetailInteractions(); bindScrubberAndDeck();
     showView('shelf'); hydrate();
+    state.hydrated = true;
     setTimeout(resizeGL, 250);
   });
   </script>
