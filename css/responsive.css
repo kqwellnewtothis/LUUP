@@ -134,17 +134,40 @@
    ======================================================================== */
 @media (max-width: 560px) { .artist-card-media { aspect-ratio: 4 / 3; } }
 @media (max-width: 520px) {
-  .topbar { padding: 0 12px; gap: 6px; }
-  .wordmark { gap: 7px; }
+  .topbar {
+    padding-left: max(12px, env(safe-area-inset-left, 0px));
+    padding-right: max(12px, env(safe-area-inset-right, 0px));
+    gap: 6px;
+  }
+  .wordmark { gap: 6px; }
   .wordmark-logo { font-size: 16px; letter-spacing: 0.14em; }
   .wordmark-meta { font-size: 11px; letter-spacing: 0.04em; }
+  .crate-switcher { height: 29px; padding: 0 8px; gap: 4px; max-width: 158px; font-size: 11px; }
+  .crate-name { max-width: 72px; }
   .topbar-actions { gap: 5px; }
   .topbar .icon-btn { width: 32px; height: 32px; }
   .topbar .dt-pill-btn { height: 30px; padding: 0 9px; font-size: 10.5px; }
+  .search-trigger-btn { height: 32px; padding: 0 10px; font-size: 11.5px; gap: 5px; }
+  .search-kbd { display: none; }
+  .scrim-spotlight { align-items: flex-end; padding: 0; }
+  .sheet-spotlight { max-width: 100%; max-height: 90vh; border-radius: 22px 22px 0 0; border-bottom: 0; }
   .shelf-controls { gap: 7px; }
   .shelf-arrow { width: 30px; height: 30px; }
   .shelf-pull-btn { height: 32px; padding: 0 11px; font-size: 10.5px; letter-spacing: 0.05em; gap: 5px; }
   .dig-keep-btn { height: 32px; padding: 0 11px; font-size: 10.5px; letter-spacing: 0.03em; white-space: nowrap; flex-shrink: 0; }
+}
+
+@media (max-width: 460px) {
+  .wordmark { gap: 5px; }
+  .wordmark-logo { font-size: 15px; letter-spacing: 0.13em; }
+  .crate-switcher { height: 28px; padding: 0 8px; max-width: 112px; font-size: 11px; }
+  .crate-name { max-width: 78px; }
+  .crate-sep, .crate-switcher .wordmark-meta { display: none; }
+  .topbar-actions { gap: 4px; }
+  .topbar .icon-btn { width: 31px; height: 31px; }
+  .topbar .dt-pill-btn { height: 29px; padding: 0 8px; font-size: 10.5px; }
+  .search-trigger-btn { width: 32px; height: 32px; padding: 0; justify-content: center; }
+  .search-btn-lbl { display: none; }
 }
 
 @media (max-width: 420px) {
@@ -155,11 +178,15 @@
   .wordmark { gap: 5px; }
   .wordmark-logo { font-size: 14.5px; letter-spacing: 0.12em; }
   .wordmark-meta { font-size: 10.5px; letter-spacing: 0.03em; }
-  .topbar-actions { gap: 4px; }
-  .topbar .icon-btn { width: 32px; height: 32px; position: relative; }
-  .topbar .icon-btn::after { content: ""; position: absolute; inset: -4px; }
-  .topbar .dt-pill-btn { height: 30px; padding: 0 8px; font-size: 10px; position: relative; }
+  .crate-switcher { height: 28px; padding: 0 7px; max-width: 96px; font-size: 10.5px; }
+  .crate-name { max-width: 64px; }
+  .topbar-actions { gap: 3px; }
+  .topbar .icon-btn { width: 30px; height: 30px; position: relative; }
+  .topbar .icon-btn::after { content: ""; position: absolute; inset: -5px; }
+  .topbar .dt-pill-btn { height: 29px; padding: 0 7px; font-size: 10px; position: relative; }
   .topbar .dt-pill-btn::after { content: ""; position: absolute; inset: -5px -3px; }
+  .search-trigger-btn { width: 30px; height: 30px; padding: 0; justify-content: center; position: relative; }
+  .search-trigger-btn::after { content: ""; position: absolute; inset: -5px; }
   .dt-view-seg { overflow-x: auto; scrollbar-width: none; max-width: calc(100vw - 64px); }
   .dt-view-seg::-webkit-scrollbar { display: none; }
   .dt-view-seg button { height: 32px; min-width: 44px; padding: 0 10px; font-size: 11px; }

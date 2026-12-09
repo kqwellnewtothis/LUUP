@@ -49,10 +49,15 @@
         <div class="wordmark">
           <span class="wordmark-logo">LUUP</span>
           <span class="wordmark-divider"></span>
-          <span class="wordmark-meta" id="shelfCounter">01 / 09</span>
+          <button class="crate-switcher" id="crateSwitcherBtn" onclick="toggleCollectionsDrawer()" title="Switch or manage collections" aria-label="Switch collection">
+            <span class="crate-name" id="crateNameLabel">All Records</span>
+            <span class="crate-caret" aria-hidden="true">▾</span>
+            <span class="crate-sep" aria-hidden="true">·</span>
+            <span class="wordmark-meta" id="shelfCounter">01 / 11</span>
+          </button>
         </div>
         <div class="topbar-actions">
-          <button class="dt-pill-btn" id="digBtn" title="Blind crate digging discovery" onclick="toggleDigMode()" aria-label="Crate digging">
+          <button class="dt-pill-btn" id="digBtn" title="Global crate digging discovery" onclick="toggleDigMode()" aria-label="Crate digging">
             <span class="ico"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/></svg></span>
             <span>Dig</span>
           </button>
@@ -61,16 +66,31 @@
           </button>
           <button class="icon-btn" id="foleyBtn" title="Tactile foley audio" onclick="toggleFoley()" aria-label="Toggle tactile audio"></button>
           <button class="icon-btn" id="shuffleBtn" title="Shuffle" onclick="toggleShuffle()" aria-label="Shuffle"></button>
-          <button class="icon-btn" id="addBtn" title="Add record" onclick="openAddSheet()" aria-label="Add record"></button>
+          <button class="search-trigger-btn" id="addBtn" title="Search catalog (/ or Cmd+K)" onclick="openAddSheet()" aria-label="Search records">
+            <span class="ico"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.5" y2="16.5"/></svg></span>
+            <span class="search-btn-lbl">Search</span>
+            <kbd class="search-kbd">/</kbd>
+          </button>
         </div>
       </header>
 
-      <div class="dig-bar hidden" id="digBar" role="toolbar" aria-label="Crate digging moods">
-        <button class="dig-pill active" id="digMood_classics" onclick="selectDigMood('classics')">70s–80s Classics</button>
-        <button class="dig-pill" id="digMood_nineties" onclick="selectDigMood('nineties')">90s–00s</button>
-        <button class="dig-pill" id="digMood_colored" onclick="selectDigMood('colored')">Modern Colored</button>
-        <button class="dig-pill" id="digMood_surprise" onclick="selectDigMood('surprise')">Surprise Me</button>
-        <button class="dig-pill" onclick="toggleDigMode(false)" style="border-color:rgba(255,255,255,0.22); color:var(--ink);">Exit Dig ×</button>
+      <div class="dig-bar hidden" id="digBar" role="toolbar" aria-label="Global crate digging scenes">
+        <div class="dig-scenes-row" id="digScenesRow">
+          <button class="dig-pill active" id="digMood_classics" onclick="selectDigMood('classics')">Global Classics</button>
+          <button class="dig-pill" id="digMood_mandopop" onclick="selectDigMood('mandopop')">Mandopop / C-Pop</button>
+          <button class="dig-pill" id="digMood_citypop" onclick="selectDigMood('citypop')">Japanese City Pop</button>
+          <button class="dig-pill" id="digMood_euro" onclick="selectDigMood('euro')">Euro / French Touch</button>
+          <button class="dig-pill" id="digMood_easteuro" onclick="selectDigMood('easteuro')">Eastern Euro / Post-Punk</button>
+          <button class="dig-pill" id="digMood_kindie" onclick="selectDigMood('kindie')">K-Indie / R&amp;B</button>
+          <button class="dig-pill" id="digMood_latin" onclick="selectDigMood('latin')">Latin / Bossa</button>
+          <button class="dig-pill" id="digMood_colored" onclick="selectDigMood('colored')">Modern Colored</button>
+          <button class="dig-pill" id="digMood_surprise" onclick="selectDigMood('surprise')">Surprise Me</button>
+          <button class="dig-pill dig-exit-pill" onclick="toggleDigMode(false)">Exit Dig ×</button>
+        </div>
+        <form class="dig-custom-row" onsubmit="event.preventDefault(); digCustomScene();">
+          <input id="digCustomInput" class="dig-custom-input" type="search" placeholder="Dig any genre, country, or decade… (e.g. 1980s Hong Kong, Russian rock, Brazilian MPB)" autocomplete="off" />
+          <button type="submit" class="dig-custom-go" id="digCustomGoBtn">Dig</button>
+        </form>
       </div>
       <div class="dig-bar hidden" id="sharedBannerWrap">
         <div class="shared-banner">
@@ -191,16 +211,25 @@
                 <span>+ Keep in My Crate</span>
               </button>
               <button class="dt-circle-btn" id="dtLike" onclick="toggleLikeCurrent()" title="Save to favorites" aria-label="Save to favorites"></button>
-              <button class="dt-circle-btn" onclick="openAddSheet()" title="Add another record" aria-label="Add another record">
-                <span class="ico"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg></span>
+              <button class="dt-pill-btn dt-col-trigger" id="dtColBtn" onclick="toggleDetailCollectionsMenu()" title="Add or move to collections" aria-label="Collections">
+                <span class="ico"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg></span>
+                <span id="dtColBtnLabel">Collections</span>
+              </button>
+              <button class="dt-circle-btn" onclick="openAddSheet()" title="Search & add record" aria-label="Search records">
+                <span class="ico"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.5" y2="16.5"/></svg></span>
               </button>
             </div>
+            <div class="dt-col-menu hidden" id="dtColMenu" role="region" aria-label="Assign record to collections"></div>
 
-            <!-- Real-World Pressing Versions Picker + Photo-to-Vinyl Sampler -->
+            <!-- Real-World Pressing Versions Picker + Photo-to-Vinyl Sampler + Refresh Archive -->
             <div class="dt-sec" id="dtVersionsSec">
               <div class="versions-head">
                 <h3 id="dtVersionsHeading">Pressing Versions</h3>
                 <div class="versions-actions">
+                  <button class="ver-act-btn" id="dtRefreshArchiveBtn" onclick="refreshCurrentArchive()" title="Clear cached lookup and re-fetch MusicBrainz, Cover Art Archive & tracklist">
+                    <span class="ico"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></svg></span>
+                    <span>Refresh Archive</span>
+                  </button>
                   <button class="ver-act-btn" id="dtVerCompareBtn" onclick="toggleCompareMode()">
                     <span>Compare 3D</span>
                   </button>
@@ -383,57 +412,97 @@
       <button class="mini-play" id="miniPlayBtn" onclick="togglePlayPause()" aria-label="Play or pause"></button>
     </div>
 
-    <!-- ADD TO CRATE MODAL SHEET -->
-    <div class="scrim" id="addScrim" onclick="if(event.target===this) closeAddSheet()">
-      <div class="sheet" role="dialog" aria-modal="true" aria-label="Add records">
+    <!-- SPOTLIGHT-STYLE SEARCH & ADD MODAL -->
+    <div class="scrim scrim-spotlight" id="addScrim" onclick="if(event.target===this) closeAddSheet()">
+      <div class="sheet sheet-spotlight" role="dialog" aria-modal="true" aria-label="Search vinyl catalog">
         <div class="grip"></div>
         <div class="sheet-head">
-          <h2>Add to Crate</h2>
-          <button class="icon-btn" onclick="closeAddSheet()" aria-label="Close" style="width:32px;height:32px;">
-            <span class="ico"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="6" y1="6" x2="18" y2="18"/><line x1="18" y1="6" x2="6" y2="18"/></svg></span>
-          </button>
-        </div>
-        <div style="padding:0 18px 12px;">
-          <div class="seg">
-            <button class="on" id="segSearch" onclick="setAddMode('search')">Search Catalog</button>
-            <button id="segLink" onclick="setAddMode('link')">Paste YouTube Link</button>
+          <h2>Search Catalog</h2>
+          <div class="sheet-head-right">
+            <div class="seg seg-compact">
+              <button class="on" id="segSearch" onclick="setAddMode('search')">Catalog</button>
+              <button id="segLink" onclick="setAddMode('link')">YouTube Link</button>
+            </div>
+            <button class="icon-btn" onclick="closeAddSheet()" aria-label="Close" style="width:32px;height:32px;">
+              <span class="ico"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="6" y1="6" x2="18" y2="18"/><line x1="18" y1="6" x2="6" y2="18"/></svg></span>
+            </button>
           </div>
         </div>
-        <div class="sheet-body">
-          <div id="searchPane">
-            <div style="display:flex; gap:8px; margin-bottom:10px;">
-              <input id="searchInput" class="field" type="search" placeholder="Search songs, albums, or artists…" onkeydown="if(event.key==='Enter') runSearch()" />
-              <button class="btn-primary" onclick="runSearch()" style="flex-shrink:0;" aria-label="Search">
-                <span class="ico"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.5" y2="16.5"/></svg></span>
-              </button>
+
+        <div id="searchPane" class="spotlight-pane">
+          <div class="spotlight-sticky">
+            <div class="spotlight-input-wrap">
+              <span class="ico spotlight-ico"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.5" y2="16.5"/></svg></span>
+              <input id="searchInput" class="spotlight-input" type="search" placeholder="Search albums, artists, or tracks worldwide…" autocomplete="off" oninput="onSearchInputChanged()" onkeydown="if(event.key==='Enter'){ event.preventDefault(); runSearch(); }" />
+              <button class="spotlight-clear hidden" id="searchClearBtn" onclick="clearSearchInput()" aria-label="Clear search">×</button>
             </div>
-            <div style="display:flex; gap:6px; overflow-x:auto; padding-bottom:10px;">
-              <button class="chip-b on" id="officialChip" onclick="toggleOfficialOnly()">Official audio</button>
-              <button class="chip-b" onclick="quickSearch('Bon Jovi Slippery When Wet')">Bon Jovi</button>
-              <button class="chip-b" onclick="quickSearch('Fred again ten days')">Fred again..</button>
-              <button class="chip-b" onclick="quickSearch('Charli XCX 360')">Charli XCX</button>
-              <button class="chip-b" onclick="quickSearch('Marty Robbins Big Iron')">Marty Robbins</button>
-              <button class="chip-b" onclick="quickSearch('Radiohead Weird Fishes')">Radiohead</button>
+            <div class="spotlight-filters">
+              <div class="scope-pills" role="tablist" aria-label="Search type">
+                <button class="chip-b on" id="scopeAlbum" onclick="setSearchEntity('album')" role="tab">Albums</button>
+                <button class="chip-b" id="scopeSong" onclick="setSearchEntity('song')" role="tab">Tracks</button>
+              </div>
+              <select id="searchRegionSelect" class="region-select" onchange="setSearchCountry(this.value)" aria-label="Storefront region">
+                <option value="US">Global (US)</option>
+                <option value="TW">Taiwan (TW)</option>
+                <option value="HK">Hong Kong (HK)</option>
+                <option value="JP">Japan (JP)</option>
+                <option value="KR">Korea (KR)</option>
+                <option value="GB">UK (GB)</option>
+                <option value="DE">Germany (DE)</option>
+                <option value="FR">France (FR)</option>
+                <option value="RU">CIS / RU (RU)</option>
+              </select>
+              <select id="searchTargetCol" class="region-select hidden" onchange="setSearchTargetCol(this.value)" aria-label="Target collection"></select>
             </div>
+            <div class="spotlight-quick-row">
+              <button class="chip-b" onclick="quickSearch('Bon Jovi Slippery When Wet', 'US')">Bon Jovi</button>
+              <button class="chip-b" onclick="quickSearch('周杰倫 范特西', 'TW')">周杰倫</button>
+              <button class="chip-b" onclick="quickSearch('竹内まりや VARIETY', 'JP')">竹内まりや</button>
+              <button class="chip-b" onclick="quickSearch('Кино Группа крови', 'RU')">Кино</button>
+              <button class="chip-b" onclick="quickSearch('Charli XCX BRAT', 'US')">Charli xcx</button>
+              <button class="chip-b" onclick="quickSearch('Radiohead In Rainbows', 'GB')">Radiohead</button>
+            </div>
+          </div>
+          <div class="sheet-body spotlight-results-scroll">
             <div id="searchResults">
-              <div style="padding:26px 8px; text-align:center; color:var(--ink-3); font-size:13.5px; line-height:1.6;">
-                Search any album or artist to fetch its real-life vinyl release, catalog spine, and physical disc scan.
+              <div class="spotlight-empty">
+                Search any album or artist worldwide to fetch its real-life vinyl pressing, catalog spine, and physical disc scans.
               </div>
             </div>
           </div>
+        </div>
 
-          <div id="linkPane" style="display:none;">
-            <textarea id="linkUrl" class="field" rows="2" style="resize:none; margin-bottom:8px;" placeholder="https://music.youtube.com/watch?v=…  or  youtu.be/…"></textarea>
-            <div style="display:flex; gap:8px; margin-bottom:10px;">
-              <input id="linkTitle" class="field" type="text" placeholder="Title (optional)" />
-              <input id="linkArtist" class="field" type="text" placeholder="Artist (optional)" />
-            </div>
-            <div style="display:flex; gap:8px;">
-              <button class="btn-primary" style="flex:1;" onclick="submitLink(true)">Spin Now</button>
-              <button class="btn-ghost" style="flex:1;" onclick="submitLink(false)">Add to Crate</button>
-            </div>
-            <div id="linkFeedback" style="margin-top:10px; font-size:12.5px; color:var(--brass); min-height:16px;"></div>
+        <div id="linkPane" class="sheet-body" style="display:none; padding-top:6px;">
+          <textarea id="linkUrl" class="field" rows="2" style="resize:none; margin-bottom:8px;" placeholder="https://music.youtube.com/watch?v=…  or  youtu.be/…"></textarea>
+          <div style="display:flex; gap:8px; margin-bottom:10px;">
+            <input id="linkTitle" class="field" type="text" placeholder="Title (optional)" />
+            <input id="linkArtist" class="field" type="text" placeholder="Artist (optional)" />
           </div>
+          <div style="display:flex; gap:8px;">
+            <button class="btn-primary" style="flex:1;" onclick="submitLink(true)">Spin Now</button>
+            <button class="btn-ghost" style="flex:1;" onclick="submitLink(false)">Add to Crate</button>
+          </div>
+          <div id="linkFeedback" style="margin-top:10px; font-size:12.5px; color:var(--brass); min-height:16px;"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- MULTI-COLLECTION CRATES DRAWER -->
+    <div class="scrim" id="collectionsScrim" onclick="if(event.target===this) toggleCollectionsDrawer(false)">
+      <div class="sheet sheet-collections" role="dialog" aria-modal="true" aria-label="Manage collections">
+        <div class="grip"></div>
+        <div class="sheet-head">
+          <h2>Your Collections</h2>
+          <button class="icon-btn" onclick="toggleCollectionsDrawer(false)" aria-label="Close" style="width:32px;height:32px;">
+            <span class="ico"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="6" y1="6" x2="18" y2="18"/><line x1="18" y1="6" x2="6" y2="18"/></svg></span>
+          </button>
+        </div>
+        <div class="sheet-body">
+          <div id="collectionsList" class="col-list"></div>
+          <form class="col-create-row" onsubmit="event.preventDefault(); createCollectionFromDrawer();">
+            <input id="newCollectionInput" class="field" type="text" maxlength="36" placeholder="+ New collection (e.g. Mandopop, Wishlist, Sunday Spins)" />
+            <button type="submit" class="btn-primary" style="flex-shrink:0; padding:11px 16px;">Create</button>
+          </form>
         </div>
       </div>
     </div>

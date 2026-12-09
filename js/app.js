@@ -10,9 +10,12 @@ import {
   escHtml, escAttr, ytThumb, isYtFallbackArt,
 } from './utils.js';
 import {
-  KEYS, state, STARTER_CRATE, DIG_CRATES, registerStateHooks,
-  makeTrack, saveSettings, saveLiked, savePressings, saveSelectedVersions,
+  KEYS, state, STARTER_CRATE, DIG_SCENES, DIG_CRATES, registerStateHooks,
+  makeTrack, saveSettings, saveLiked, saveCollections, savePressings, saveSelectedVersions,
   saveCapturedSets, saveLibrary, saveSession, loadPersisted,
+  getActiveShelfTracks, getCollectionCount, getActiveCollectionName,
+  createCollection, renameCollection, deleteCollection, isTrackInCollection,
+  toggleTrackInCollection, getCollectionsForTrack, isTrackInMasterLibrary,
   getCurrentTrack, selectedTrack, findTrackByUid, isLiked, upsertLibrary,
 } from './state.js';
 import {
@@ -21,7 +24,8 @@ import {
 } from './pressings.js';
 import {
   registerApiCallbacks, fetchItunesMeta, searchItunesCatalog, fetchAlbumTracklist,
-  fetchReleaseCaa, enqueueRealVinylLookup, wikiSummary,
+  resolveAlbumRecord, digLiveScene,
+  fetchReleaseCaa, enqueueRealVinylLookup, refreshTrackArchive, wikiSummary,
   fetchArtistPortrait, detectFocalPoint, searchStudio, parseYtId, fetchNoembed, upgradeMeta,
 } from './api.js';
 import { LIGHTING_PRESETS } from './shaders.js';
@@ -29,9 +33,10 @@ import { Foley } from './foley.js';
 import {
   SLEEVE_SIZE, SLEEVE_DEPTH, VINYL_RAD, VINYL_THICK, MAX_COVER_SLOTS, GL,
   requestRender, wakeGL, registerGlCallbacks, setDynamicDprActive, measureCachedRects,
-  initGL, resizeGL, invalidateTrackSleeveCache,
+  initGL, resizeGL, resetShelfSlotBindings, invalidateTrackSleeveCache,
   applyVinylTextures, getCompareBOverride, applyCompareTextures,
   applyInsertTextures, scheduleVinylTextureUpdate, scheduleInsertTextureUpdate,
+  requestDetailHiResUpgrade, flushDeferredTextureUploads,
   activeTrackForVisual,
 } from './gl.js';
 import {
@@ -431,18 +436,61 @@ window.cycleCompareB = function () {
   requestRender(500);
 };
 
-/* Blind "Crate Digging" Discovery Mode (Shelf) */
+/* Global "Crate Digging" Discovery Mode (International Scenes + Freeform Live Dig + Lazy Neighbor Hydration) */
 function updateDigUI() {
   const bar = $('digBar'), btn = $('digBtn'), keepShelf = $('digKeepBtn'), keepDt = $('dtDigKeepBtn');
   if (bar) bar.classList.toggle('hidden', !state.digMode);
   if (btn) btn.classList.toggle('active', state.digMode);
   if (keepShelf) keepShelf.classList.toggle('hidden', !state.digMode);
   if (keepDt) keepDt.classList.toggle('hidden', !state.digMode);
-  ['classics', 'nineties', 'colored', 'surprise'].forEach(m => {
-    const p = $('digMood_' + m);
-    if (p) p.classList.toggle('active', state.digMood === m);
+  DIG_SCENES.forEach(sc => {
+    const p = $('digMood_' + sc.id);
+    if (p) p.classList.toggle('active', !state.digCustomQuery && state.digMood === sc.id);
   });
 }
+
+/* Thermal-Safe Lazy Hydration: only hydrate currently focused record & its 2 immediate neighbors! */
+function hydrateDigNeighbors(centerIdx) {
+  if (!state.digMode) return;
+  const snapLib = state.library;
+  if (!snapLib || !snapLib.length) return;
+  const indices = [centerIdx, centerIdx - 1, centerIdx + 1].filter(i => i >= 0 && i < snapLib.length);
+  indices.forEach(idx => {
+    const tr = snapLib[idx];
+    if (!tr || tr._digHydrated) return;
+    tr._digHydrated = true;
+    const isFocused = idx === state.shelfIndex;
+    const doMeta = async () => {
+      if (tr._digQuery && (!tr.artwork || !tr.collectionId || !tr.previewUrl)) {
+        const info = await fetchItunesMeta(tr.title, tr.artist, tr._digQuery, tr.album, tr.country || state.digCountry || 'US');
+        if (info && state.library === snapLib) {
+          Object.assign(tr, {
+            artwork: info.artwork || tr.artwork,
+            album: info.album || tr.album,
+            collectionId: info.collectionId || tr.collectionId || 0,
+            releaseYear: info.releaseYear || tr.releaseYear,
+            releaseDate: info.releaseDate || tr.releaseDate,
+            genre: info.genre || tr.genre,
+            trackCount: info.trackCount || tr.trackCount,
+            previewUrl: info.previewUrl || tr.previewUrl,
+            durationHint: info.durationHint || tr.durationHint,
+          });
+          invalidateTrackSleeveCache(tr.uid);
+          if (idx === state.shelfIndex) {
+            updateShelfMeta();
+            scheduleVinylTextureUpdate(tr, true, 80);
+            if (state.view === 'detail') paintDetailMeta();
+          }
+        }
+      } else if (tr.isAlbumResult && tr.collectionId && (!tr.tracklist || !tr.tracklist.length)) {
+        await resolveAlbumRecord(tr, tr.country || state.digCountry || 'US');
+      }
+      if (state.library === snapLib) enqueueRealVinylLookup(tr, isFocused, isFocused && state.view === 'detail');
+    };
+    doMeta();
+  });
+}
+
 window.toggleDigMode = function (forceOpen) {
   const next = typeof forceOpen === 'boolean' ? forceOpen : !state.digMode;
   if (next === state.digMode) return;
@@ -450,67 +498,296 @@ window.toggleDigMode = function (forceOpen) {
     if (state.sharedCrateActive) exitSharedCrate();
     state.savedLibraryBackup = state.library.slice();
     state.savedShelfIdxBackup = state.shelfIndex;
+    state.savedCollectionBackup = state.activeCollectionId;
     state.digMode = true;
+    state.digCustomQuery = '';
+    const inp = $('digCustomInput'); if (inp) inp.value = '';
     updateDigUI();
     selectDigMood(state.digMood || 'classics');
-    toast('Crate Digging · Flick unfamiliar spines & pull to preview');
+    toast('Global Crate Digging · Flick international spines or type any scene');
   } else {
     state.digMode = false;
+    state.digCustomQuery = '';
     if (Array.isArray(state.savedLibraryBackup) && state.savedLibraryBackup.length) {
       state.library = state.savedLibraryBackup;
-      state.shelfIndex = clamp(state.savedShelfIdxBackup || 0, 0, state.library.length - 1);
+      state.activeCollectionId = state.savedCollectionBackup || 'all';
+      const shelf = getActiveShelfTracks();
+      state.shelfIndex = clamp(state.savedShelfIdxBackup || 0, 0, Math.max(0, shelf.length - 1));
     }
     state.savedLibraryBackup = null;
-    GL.shelfPos = state.shelfIndex; GL.shelfTarget = state.shelfIndex; requestRender(800);
+    resetShelfSlotBindings();
+    GL.shelfPos = state.shelfIndex; GL.shelfTarget = state.shelfIndex; GL.shelfVel = 0; requestRender(800);
     updateDigUI();
     renderShelfUI(); onFocusedShelfChanged();
     toast('Returned to your crate');
   }
 };
-window.selectDigMood = async function (mood) {
+
+window.selectDigMood = function (mood) {
   state.digMood = mood;
+  state.digCustomQuery = '';
+  const sc = DIG_SCENES.find(s => s.id === mood) || DIG_SCENES[0];
+  state.digCountry = sc.country || 'US';
   updateDigUI();
   let list;
   if (mood === 'surprise') {
-    const all = [...DIG_CRATES.classics, ...DIG_CRATES.nineties, ...DIG_CRATES.colored];
+    const all = Object.values(DIG_CRATES).flat();
     for (let i = all.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [all[i], all[j]] = [all[j], all[i]]; }
-    list = all.slice(0, 8);
+    list = all.slice(0, 9);
   } else {
     list = (DIG_CRATES[mood] || DIG_CRATES.classics).slice();
   }
-  state.library = list.map(item => makeTrack({ title: item.title, artist: item.artist, album: item.album, isOfficial: true }));
+  state.library = list.map(item => {
+    const tr = makeTrack({ title: item.title, artist: item.artist, album: item.album, country: item.country || sc.country || 'US', isOfficial: true });
+    tr._digQuery = item.query;
+    return tr;
+  });
   state.shelfIndex = Math.min(2, Math.max(0, state.library.length - 1));
-  GL.shelfPos = state.shelfIndex; GL.shelfTarget = state.shelfIndex; requestRender(800);
+  resetShelfSlotBindings();
+  GL.shelfPos = state.shelfIndex; GL.shelfTarget = state.shelfIndex; GL.shelfVel = 0; requestRender(800);
   renderShelfUI(); onFocusedShelfChanged();
-
-  const snapLib = state.library;
-  await Promise.all(list.map(async (item, idx) => {
-    const info = await fetchItunesMeta(item.title, item.artist, item.query, item.album);
-    if (!info || state.library !== snapLib) return;
-    const tr = snapLib[idx]; if (!tr) return;
-    Object.assign(tr, {
-      artwork: info.artwork || tr.artwork, album: info.album || tr.album,
-      collectionId: info.collectionId || tr.collectionId || 0,
-      releaseYear: info.releaseYear || tr.releaseYear, releaseDate: info.releaseDate || tr.releaseDate,
-      genre: info.genre || tr.genre, trackCount: info.trackCount || tr.trackCount,
-      previewUrl: info.previewUrl || tr.previewUrl, durationHint: info.durationHint || tr.durationHint,
-    });
-    invalidateTrackSleeveCache(tr.uid);
-    if (idx === state.shelfIndex) { updateShelfMeta(); scheduleVinylTextureUpdate(tr, true, 80); }
-  }));
-  if (state.library === snapLib) snapLib.forEach(tr => enqueueRealVinylLookup(tr, false));
+  hydrateDigNeighbors(state.shelfIndex);
 };
+
+window.digCustomScene = async function () {
+  const inp = $('digCustomInput');
+  const goBtn = $('digCustomGoBtn');
+  const q = (inp && inp.value || '').trim();
+  if (!q) { toast('Type a genre, country, or decade to dig'); return; }
+  if (!state.digMode) toggleDigMode(true);
+  state.digCustomQuery = q;
+  updateDigUI();
+  if (goBtn) { goBtn.disabled = true; goBtn.textContent = '…'; }
+  toast(`Digging live crate for “${q}”…`);
+  try {
+    const albums = await digLiveScene(q);
+    if (!state.digMode || state.digCustomQuery !== q) return;
+    if (!albums.length) {
+      toast(`No vinyl crate found for “${q}” — try another artist, country, or genre`);
+      return;
+    }
+    state.library = albums;
+    state.shelfIndex = Math.min(1, Math.max(0, albums.length - 1));
+    resetShelfSlotBindings();
+    GL.shelfPos = state.shelfIndex; GL.shelfTarget = state.shelfIndex; GL.shelfVel = 0; requestRender(850);
+    renderShelfUI(); onFocusedShelfChanged();
+    hydrateDigNeighbors(state.shelfIndex);
+    toast(`Loaded ${albums.length} records for “${q}”`);
+  } finally {
+    if (goBtn) { goBtn.disabled = false; goBtn.textContent = 'Dig'; }
+  }
+};
+
 window.keepDigRecord = function () {
   const t = selectedTrack(); if (!t || !state.digMode) return;
   if (!Array.isArray(state.savedLibraryBackup)) state.savedLibraryBackup = [];
   const exists = state.savedLibraryBackup.some(x => x.uid === t.uid);
   if (!exists) {
-    state.savedLibraryBackup.unshift(t);
-    try { localStorage.setItem(KEYS.library, JSON.stringify(state.savedLibraryBackup.slice(0, 200))); } catch (e) {}
+    const cleanCopy = makeTrack(t);
+    state.savedLibraryBackup.unshift(cleanCopy);
+    const savedCol = state.savedCollectionBackup;
+    if (savedCol && savedCol !== 'all') toggleTrackInCollection(cleanCopy.uid, savedCol, true);
+    try { localStorage.setItem(KEYS.library, JSON.stringify(state.savedLibraryBackup.slice(0, 250))); } catch (e) {}
     toast(`Kept “${displayAlbumName(t.album) || t.title}” in your crate`);
   } else {
     toast('Already in your crate');
   }
+};
+
+/* ---------- Normalized Multi-Collection Crates Drawer & Detail Assignment ---------- */
+function updateCrateSwitcherUI() {
+  const lbl = $('crateNameLabel');
+  if (lbl) lbl.textContent = getActiveCollectionName();
+  updateSearchTargetColDropdown();
+}
+
+function updateSearchTargetColDropdown() {
+  const sel = $('searchTargetCol');
+  if (!sel) return;
+  if (!state.collections.length) {
+    sel.classList.add('hidden');
+    state.searchTargetCol = 'all';
+    return;
+  }
+  sel.classList.remove('hidden');
+  const opts = [
+    `<option value="all">Add to: All Records</option>`,
+    `<option value="favorites">Add to: Favorites</option>`,
+    ...state.collections.map(c => `<option value="${escAttr(c.id)}">Add to: ${escHtml(c.name)}</option>`),
+  ];
+  sel.innerHTML = opts.join('');
+  const valid = state.searchTargetCol === 'all' || state.searchTargetCol === 'favorites'
+    || state.collections.some(c => c.id === state.searchTargetCol);
+  if (!valid) state.searchTargetCol = 'all';
+  sel.value = state.searchTargetCol;
+}
+
+window.toggleCollectionsDrawer = function (forceOpen) {
+  const scrim = $('collectionsScrim'); if (!scrim) return;
+  const open = typeof forceOpen === 'boolean' ? forceOpen : !scrim.classList.contains('open');
+  if (open) {
+    renderCollectionsDrawer();
+    scrim.classList.add('open');
+  } else {
+    scrim.classList.remove('open');
+    requestRender(450);
+  }
+};
+
+function renderCollectionsDrawer() {
+  const host = $('collectionsList'); if (!host) return;
+  const activeId = (state.digMode || state.sharedCrateActive) ? '' : state.activeCollectionId;
+  const rows = [
+    { id: 'all', name: 'All Records', count: getCollectionCount('all'), system: true },
+    { id: 'favorites', name: 'Favorites', count: getCollectionCount('favorites'), system: true },
+    ...state.collections.map(c => ({ id: c.id, name: c.name, count: getCollectionCount(c.id), system: false })),
+  ];
+  host.innerHTML = rows.map(r => {
+    const isAct = activeId === r.id;
+    const acts = r.system ? '' : `
+      <div class="col-row-acts" onclick="event.stopPropagation()">
+        <button class="col-act-btn" onclick="renameCollectionPrompt('${escAttr(r.id)}')" title="Rename collection" aria-label="Rename">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 1 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+        </button>
+        <button class="col-act-btn danger" onclick="deleteCollectionAction('${escAttr(r.id)}')" title="Delete collection" aria-label="Delete">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/></svg>
+        </button>
+      </div>`;
+    return `<div class="col-row ${isAct ? 'active' : ''}" onclick="switchCollection('${escAttr(r.id)}')">
+      <div class="col-row-main">
+        <span class="col-row-name">${escHtml(r.name)}</span>
+        <span class="col-row-count">${r.count}</span>
+      </div>
+      ${acts}
+    </div>`;
+  }).join('');
+}
+
+window.switchCollection = function (id) {
+  if (state.digMode) toggleDigMode(false);
+  if (state.sharedCrateActive) exitSharedCrate();
+  state.activeCollectionId = id || 'all';
+  state.shelfIndex = 0;
+  GL.shelfPos = 0; GL.shelfTarget = 0; GL.shelfVel = 0;
+  resetShelfSlotBindings();
+  saveCollections(); saveSession();
+  toggleCollectionsDrawer(false);
+  renderShelfUI(); onFocusedShelfChanged();
+  requestRender(650);
+  toast(`Switched to ${getActiveCollectionName()}`);
+};
+
+window.createCollectionFromDrawer = function () {
+  const inp = $('newCollectionInput'); if (!inp) return;
+  const col = createCollection(inp.value);
+  if (!col) return;
+  inp.value = '';
+  renderCollectionsDrawer();
+  updateCrateSwitcherUI();
+  toast(`Created collection “${col.name}”`);
+};
+
+window.renameCollectionPrompt = function (id) {
+  const existing = state.collections.find(c => c.id === id); if (!existing) return;
+  const next = window.prompt('Rename collection:', existing.name);
+  if (!next || !next.trim()) return;
+  if (renameCollection(id, next)) {
+    renderCollectionsDrawer();
+    updateCrateSwitcherUI();
+    if (state.view === 'detail') renderDetailCollectionsMenu();
+    toast(`Renamed to “${next.trim()}”`);
+  }
+};
+
+window.deleteCollectionAction = function (id) {
+  const existing = state.collections.find(c => c.id === id); if (!existing) return;
+  const wasActive = state.activeCollectionId === id;
+  if (deleteCollection(id)) {
+    renderCollectionsDrawer();
+    updateCrateSwitcherUI();
+    if (wasActive) {
+      state.shelfIndex = 0; GL.shelfPos = 0; GL.shelfTarget = 0; GL.shelfVel = 0;
+      resetShelfSlotBindings(); renderShelfUI(); onFocusedShelfChanged(); requestRender(650);
+    }
+    if (state.view === 'detail') renderDetailCollectionsMenu();
+    toast(`Deleted “${existing.name}”`);
+  }
+};
+
+function updateDetailColBtnBadge() {
+  const t = selectedTrack();
+  const lbl = $('dtColBtnLabel'), btn = $('dtColBtn');
+  if (!lbl || !btn) return;
+  if (!t) { lbl.textContent = 'Collections'; btn.classList.remove('active'); return; }
+  const cols = getCollectionsForTrack(t.uid);
+  lbl.textContent = cols.length ? `Collections (${cols.length})` : 'Collections';
+  btn.classList.toggle('active', cols.length > 0);
+}
+
+window.toggleDetailCollectionsMenu = function (forceOpen) {
+  const menu = $('dtColMenu'); if (!menu) return;
+  const open = typeof forceOpen === 'boolean' ? forceOpen : menu.classList.contains('hidden');
+  if (open) {
+    renderDetailCollectionsMenu();
+    menu.classList.remove('hidden');
+  } else {
+    menu.classList.add('hidden');
+  }
+};
+
+function renderDetailCollectionsMenu() {
+  const menu = $('dtColMenu'), t = selectedTrack();
+  if (!menu || !t) return;
+  const favOn = isLiked(t.uid);
+  const chips = [
+    `<button class="dt-col-chip ${favOn ? 'on' : ''}" onclick="toggleCurrentTrackCollection('favorites')">${favOn ? '✓ ' : '+ '}Favorites</button>`,
+    ...state.collections.map(c => {
+      const on = isTrackInCollection(t.uid, c.id);
+      return `<button class="dt-col-chip ${on ? 'on' : ''}" onclick="toggleCurrentTrackCollection('${escAttr(c.id)}')">${on ? '✓ ' : '+ '}${escHtml(c.name)}</button>`;
+    }),
+  ].join('');
+  menu.innerHTML = `
+    <div style="font-size:10.5px; font-weight:700; letter-spacing:0.12em; text-transform:uppercase; color:var(--ink-3);">Assign to Collections</div>
+    <div class="dt-col-chips">${chips}</div>
+    <form class="dt-col-quick-form" onsubmit="event.preventDefault(); createAndAssignCollection();">
+      <input id="dtNewColInput" class="dt-col-quick-input" type="text" maxlength="36" placeholder="+ Create & add to new collection…" />
+      <button type="submit" class="ver-act-btn active" style="height:34px; padding:0 12px;">Add</button>
+    </form>`;
+  updateDetailColBtnBadge();
+}
+
+window.toggleCurrentTrackCollection = function (colId) {
+  const t = selectedTrack(); if (!t) return;
+  const added = toggleTrackInCollection(t.uid, colId);
+  renderDetailCollectionsMenu();
+  if (colId === 'favorites') paintDetailMeta();
+  const colName = colId === 'favorites' ? 'Favorites' : ((state.collections.find(c => c.id === colId) || {}).name || 'Collection');
+  toast(added ? `Added to “${colName}”` : `Removed from “${colName}”`);
+};
+
+window.createAndAssignCollection = function () {
+  const inp = $('dtNewColInput'), t = selectedTrack();
+  if (!inp || !t) return;
+  const col = createCollection(inp.value);
+  if (!col) return;
+  toggleTrackInCollection(t.uid, col.id, true);
+  renderDetailCollectionsMenu();
+  updateCrateSwitcherUI();
+  toast(`Created & added to “${col.name}”`);
+};
+
+/* Refresh Archive button in Detail view: clears mbCache + tracklist and re-fetches cleanly */
+window.refreshCurrentArchive = function () {
+  const t = selectedTrack(); if (!t) return;
+  invalidateTrackSleeveCache(t.uid);
+  GL.activeVinylKey = '';
+  GL.activeInsertKey = '';
+  refreshTrackArchive(t);
+  paintDetailMeta();
+  paintDetailPressingUI();
+  updateInsertStepperUI();
+  requestRender(650);
+  toast('Refreshing archive pressings & scans…');
 };
 
 /* Shareable 3D Crate URL (#crate=<base64url JSON>) */
@@ -536,8 +813,9 @@ function decodeCrateHash(hashStrRaw) {
   } catch (e) { return null; }
 }
 window.shareCrateUrl = async function () {
-  if (!state.library.length) { toast('Your crate is empty'); return; }
-  const encoded = encodeCrateHash(state.library);
+  const tracks = getActiveShelfTracks();
+  if (!tracks.length) { toast('This crate is empty'); return; }
+  const encoded = encodeCrateHash(tracks);
   const url = `${window.location.origin}${window.location.pathname}#crate=${encoded}`;
   try { window.history.replaceState(null, '', '#crate=' + encoded); } catch (e) {}
   try {
@@ -556,6 +834,7 @@ window.saveSharedCrateToMine = function () {
   const b = $('sharedBannerWrap'); if (b) b.classList.add('hidden');
   try { window.history.replaceState(null, '', window.location.pathname); } catch (e) {}
   saveLibrary();
+  updateCrateSwitcherUI();
   toast('Saved shared crate as your collection!');
 };
 window.exitSharedCrate = function () {
@@ -567,6 +846,7 @@ window.exitSharedCrate = function () {
     state.library = state.savedLibraryBackup;
     state.savedLibraryBackup = null;
     state.shelfIndex = 0; GL.shelfPos = 0; GL.shelfTarget = 0;
+    resetShelfSlotBindings();
     renderShelfUI(); onFocusedShelfChanged();
   } else { hydrate(); }
 };
@@ -577,12 +857,16 @@ function showView(name) {
   if (document.activeElement && typeof document.activeElement.blur === 'function') document.activeElement.blur();
   GL.tiltTargetX = 0; GL.tiltTargetY = 0;
   clearTimeout(GL.detailHiResTimer);
+  clearTimeout(GL.deferredFlushTimer);
+  GL.pendingHiResUpgrade = false;
   if (name !== 'detail') {
     GL.detailHiResReady = false;
     GL.detailScrollTop = 0;
+    const cm = $('dtColMenu'); if (cm) cm.classList.add('hidden');
     if (state.inspectFullScreen) toggleInspectFullScreen(false, true);
     if (state.anatomyOpen) toggleAnatomy(false);
     if (state.compareActive) toggleCompareMode(false);
+    if (GL.compareVinylGroup) GL.compareVinylGroup.visible = false;
   }
   [['shelf', 'shelfView', 'bdShelf'], ['detail', 'detailView', 'bdDetail'], ['player', 'playerView', 'bdPlayer']].forEach(([n, vid, bdid]) => {
     $(vid).classList.toggle('hide', n !== name);
@@ -595,8 +879,9 @@ function showView(name) {
     state.insertIndex = 0;
     state.compareActive = false;
     state.compareBIdx = 0;
+    if (GL.compareVinylGroup) GL.compareVinylGroup.visible = false;
     GL.detailScrollTop = 0;
-    GL.detailHiResReady = false; // Defer 1024px label & jacket upgrade by 180ms so Pull Record stays silky smooth!
+    GL.detailHiResReady = false; // Defer 1024px label & jacket upgrade by 180ms (or until drag ends)!
     setInspectMode('front', true);
     if (prev === 'shelf' && GL.ready && GL.sleeves[centerSlotIdx]) {
       const s = GL.sleeves[centerSlotIdx].group;
@@ -606,12 +891,7 @@ function showView(name) {
       GL.detailSleevePose.scale = s.scale.x;
       GL.pullOutProgress = 0.0;
     }
-    GL.detailHiResTimer = setTimeout(() => {
-      if (state.view !== 'detail') return;
-      GL.detailHiResReady = true;
-      const cur = activeTrackForVisual();
-      if (cur) applyVinylTextures(cur, false);
-    }, 180);
+    requestDetailHiResUpgrade(180);
   }
 
   const active = activeTrackForVisual();
@@ -628,6 +908,7 @@ function showView(name) {
   updateInsertStepperUI();
   updateCompareHudUI();
   updateDigUI();
+  updateCrateSwitcherUI();
   updateMiniDock(); syncOverlay(); Foley.syncCrackle();
 }
 
@@ -670,10 +951,17 @@ window.adjustInspectZoom = function (delta) {
   requestRender(650);
 };
 
+function normalizeAnglePi(a) {
+  const twoPi = Math.PI * 2;
+  let r = ((a + Math.PI) % twoPi + twoPi) % twoPi - Math.PI;
+  return r;
+}
+
 window.setInspectMode = function (mode, instant = false) {
   const prevMode = GL.inspectMode;
   const valid = (mode === 'back' || mode === 'inside' || mode === 'vinyl') ? mode : 'front';
   const sameSolo = !instant && prevMode === valid && (valid === 'inside' || valid === 'vinyl');
+  clearTimeout(GL.detailHiResTimer);
   if (state.compareActive && valid === 'inside') toggleCompareMode(false);
   GL.inspectMode = valid;
   ['Front', 'Back', 'Inside', 'Vinyl'].forEach(k => {
@@ -688,8 +976,12 @@ window.setInspectMode = function (mode, instant = false) {
   }
   if (valid === 'inside' && state.anatomyOpen) toggleAnatomy(false);
   if (prevMode !== valid && state.anatomyPin >= 0) closeAnatomyCard();
+
+  // Normalize current orbitY into [-π, π] before choosing next target so rapid mode switches NEVER spin multiple revolutions!
+  GL.orbitY = normalizeAnglePi(GL.orbitY);
   if (sameSolo) {
-    GL.orbitTargetY += Math.PI;
+    const curNorm = normalizeAnglePi(GL.orbitTargetY);
+    GL.orbitTargetY = Math.abs(curNorm) > Math.PI * 0.5 ? 0 : Math.PI;
     GL.orbitTargetX = 0;
   } else if (valid === 'front') {
     GL.orbitTargetY = 0;
@@ -706,6 +998,9 @@ window.setInspectMode = function (mode, instant = false) {
     GL.orbitX = GL.orbitTargetX;
     GL.insertSlide = valid === 'inside' ? 1.0 : 0.0;
     GL.vinylFocus  = valid === 'vinyl'  ? 1.0 : 0.0;
+  }
+  if (!GL.detailHiResReady && !instant && state.view === 'detail' && valid !== 'inside') {
+    requestDetailHiResUpgrade(140);
   }
   const hint = $('dtOrbitHint');
   if (hint) {
@@ -732,31 +1027,47 @@ window.openDetail = function () {
 };
 window.openDetailFromPlayer = function () {
   const cur = getCurrentTrack();
-  if (cur) { const idx = state.library.findIndex(t => t.uid === cur.uid); if (idx >= 0) { state.shelfIndex = idx; GL.shelfTarget = idx; GL.shelfPos = idx; } }
+  const shelf = getActiveShelfTracks();
+  if (cur) { const idx = shelf.findIndex(t => t.uid === cur.uid); if (idx >= 0) { state.shelfIndex = idx; GL.shelfTarget = idx; GL.shelfPos = idx; } }
   openDetail();
 };
 window.gotoPlayer = function () { if (state.view !== 'player') state.prevViewBeforePlayer = state.view; paintPlayer(); showView('player'); };
 window.backFromPlayer = function () { if (state.prevViewBeforePlayer === 'detail') openDetail(); else backToShelf(); };
-window.playFromDetail = function () { const t = selectedTrack(); if (!t) return; const i = state.library.findIndex(x => x.uid === t.uid); playQueue(state.library.slice(), Math.max(0, i)); };
+window.playFromDetail = function () {
+  const t = selectedTrack(); if (!t) return;
+  const shelf = getActiveShelfTracks();
+  const i = shelf.findIndex(x => x.uid === t.uid);
+  playQueue(shelf.slice(), Math.max(0, i));
+};
 
 /* ==========================================================================
    12. VIEW 1: SHELF UI & INTERACTIONS
    ========================================================================== */
 function renderShelfUI() {
   const empty = $('shelfEmpty'), dock = $('shelfDock');
-  if (state.library.length === 0) {
+  const shelf = getActiveShelfTracks();
+  updateCrateSwitcherUI();
+  if (shelf.length === 0) {
     empty.classList.remove('hidden'); dock.style.opacity = '0'; $('shelfCounter').textContent = '00 / 00';
-    empty.innerHTML = `<div style="font-weight:700; font-size:24px; color:var(--ink);">Your crate is empty</div><div style="font-size:14px; color:var(--ink-2); max-width:290px; line-height:1.6;">Search any album or paste a YouTube link to add it to your shelf.</div><button class="btn-primary" onclick="openAddSheet()"><span class="ico">${ADD_SVG}</span> Add a Record</button>`;
+    const isFiltered = !state.digMode && !state.sharedCrateActive && state.activeCollectionId !== 'all';
+    const colTitle = isFiltered ? `“${escHtml(getActiveCollectionName())}” is empty` : 'Your crate is empty';
+    const colDesc = isFiltered
+      ? 'Tag records into this collection from Detail view, or search catalog to add directly here.'
+      : 'Search any album worldwide or paste a YouTube link to add it to your shelf.';
+    const altBtn = isFiltered ? `<button class="btn-ghost" onclick="switchCollection('all')">View All Records</button>` : '';
+    empty.innerHTML = `<div style="font-weight:700; font-size:24px; color:var(--ink);">${colTitle}</div><div style="font-size:14px; color:var(--ink-2); max-width:300px; line-height:1.6;">${colDesc}</div><div style="display:flex; gap:8px; flex-wrap:wrap; justify-content:center;"><button class="btn-primary" onclick="openAddSheet()">Search Catalog</button>${altBtn}</div>`;
     return;
   }
   empty.classList.add('hidden'); dock.style.opacity = '1';
-  state.shelfIndex = clamp(state.shelfIndex, 0, state.library.length - 1);
+  state.shelfIndex = clamp(state.shelfIndex, 0, shelf.length - 1);
   updateShelfMeta(); updateShuffleBtn();
 }
 
 function updateShelfMeta() {
-  const cur = state.library[state.shelfIndex]; if (!cur) return;
-  const total = state.library.length;
+  const shelf = getActiveShelfTracks();
+  const cur = shelf[state.shelfIndex]; if (!cur) return;
+  const total = shelf.length;
+  updateCrateSwitcherUI();
   $('shelfCounter').textContent = `${String(state.shelfIndex + 1).padStart(2, '0')} / ${String(total).padStart(2, '0')}`;
   const cleanAlbum = displayAlbumName(cur.album);
   $('shelfTitle').textContent = cleanAlbum || cur.title;
@@ -777,20 +1088,26 @@ function updateShelfMeta() {
 }
 
 function onFocusedShelfChanged() {
-  const cur = state.library[state.shelfIndex]; if (!cur) return;
+  const shelf = getActiveShelfTracks();
+  const cur = shelf[state.shelfIndex]; if (!cur) return;
   if (state.hydrated && state.view === 'shelf') Foley.shelfTick();
-  updateShelfMeta(); applyVinylTextures(cur); updateAmbientGlow(cur); enqueueRealVinylLookup(cur, true); saveSession();
+  updateShelfMeta(); applyVinylTextures(cur); updateAmbientGlow(cur);
+  if (state.digMode) hydrateDigNeighbors(state.shelfIndex);
+  else enqueueRealVinylLookup(cur, true);
+  saveSession();
 }
 
 window.stepShelf = function (delta) {
-  if (!state.library.length) return;
-  const nxt = clamp(GL.shelfTarget + delta, 0, state.library.length - 1);
+  const shelf = getActiveShelfTracks();
+  if (!shelf.length) return;
+  const nxt = clamp(GL.shelfTarget + delta, 0, shelf.length - 1);
   GL.shelfTarget = nxt; GL.shelfVel = 0; requestRender(750);
   if (nxt !== state.shelfIndex) { state.shelfIndex = nxt; onFocusedShelfChanged(); }
 };
 window.jumpShelf = function (idx) {
-  if (!state.library.length) return;
-  const nxt = clamp(idx, 0, state.library.length - 1);
+  const shelf = getActiveShelfTracks();
+  if (!shelf.length) return;
+  const nxt = clamp(idx, 0, shelf.length - 1);
   GL.shelfTarget = nxt; GL.shelfVel = 0; requestRender(750);
   if (nxt !== state.shelfIndex) { state.shelfIndex = nxt; onFocusedShelfChanged(); }
 };
@@ -803,6 +1120,7 @@ function bindShelfInteractions() {
 
   const pickShelfHit = (clientX, clientY) => {
     if (!GL.ready) return null;
+    const shelf = getActiveShelfTracks();
     ndc.x = (clientX / GL.width) * 2 - 1; ndc.y = -(clientY / GL.height) * 2 + 1;
     raycaster.setFromCamera(ndc, GL.camera);
     const meshes = GL.sleeves.filter(s => s.group.visible).map(s => s.mesh);
@@ -810,13 +1128,14 @@ function bindShelfInteractions() {
     if (!hits.length) return null;
     const slotIdx = GL.sleeves.findIndex(s => s.mesh === hits[0].object);
     if (slotIdx < 0) return null;
-    const centerIdx = clamp(Math.round(GL.shelfPos), 0, Math.max(0, state.library.length - 1));
+    const centerIdx = clamp(Math.round(GL.shelfPos), 0, Math.max(0, shelf.length - 1));
     const libIdx = centerIdx + (slotIdx - centerSlotIdx);
     return libIdx === state.shelfIndex ? { type: 'center', idx: libIdx } : { type: 'side', idx: libIdx };
   };
 
   stage.addEventListener('pointerdown', e => {
-    if (state.view !== 'shelf' || !state.library.length) return;
+    const shelf = getActiveShelfTracks();
+    if (state.view !== 'shelf' || !shelf.length) return;
     dragging = true; moved = false; GL.isDraggingShelf = true; GL.shelfVel = 0;
     setDynamicDprActive(true); requestRender(600);
     downX = lastX = e.clientX; downY = e.clientY; lastT = performance.now();
@@ -838,9 +1157,10 @@ function bindShelfInteractions() {
     const now = performance.now(), dt = Math.max(0.004, (now - lastT) / 1000);
     lastX = e.clientX; lastT = now;
 
+    const shelf = getActiveShelfTracks();
     const pxPerAlbum = Math.max(58, Math.min(120, window.innerWidth * 0.15));
     const stepDelta = -dx / pxPerAlbum;
-    const maxIdx = Math.max(0, state.library.length - 1);
+    const maxIdx = Math.max(0, shelf.length - 1);
     const resist = (GL.shelfPos < 0 || GL.shelfPos > maxIdx) ? 0.3 : 1.0;
     GL.shelfPos += stepDelta * resist;
     GL.shelfVel = lerp(GL.shelfVel, (stepDelta / dt) * 0.6, 0.45);
@@ -851,8 +1171,9 @@ function bindShelfInteractions() {
   const endDrag = e => {
     if (!dragging) return;
     dragging = false; GL.isDraggingShelf = false; stage.classList.remove('dragging');
-    setDynamicDprActive(false); requestRender(850);
-    const maxIdx = Math.max(0, state.library.length - 1);
+    setDynamicDprActive(false); flushDeferredTextureUploads(120); requestRender(850);
+    const shelf = getActiveShelfTracks();
+    const maxIdx = Math.max(0, shelf.length - 1);
     if (!moved && e && Number.isFinite(e.clientX)) {
       GL.shelfVel = 0;
       const hit = pickShelfHit(e.clientX, e.clientY);
@@ -869,7 +1190,8 @@ function bindShelfInteractions() {
 
   let wheelAccum = 0, wheelReset = null;
   stage.addEventListener('wheel', e => {
-    if (state.view !== 'shelf' || !state.library.length) return;
+    const shelf = getActiveShelfTracks();
+    if (state.view !== 'shelf' || !shelf.length) return;
     e.preventDefault();
     wheelAccum += Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
     clearTimeout(wheelReset); wheelReset = setTimeout(() => { wheelAccum = 0; }, 160);
@@ -897,6 +1219,7 @@ function paintDetail() {
   if (ae) ae.textContent = t.genre ? `ARTIST · ${t.genre.toUpperCase()}` : 'ARTIST';
   if (an) an.textContent = t.artist || 'Artist';
 
+  const cm = $('dtColMenu'); if (cm) cm.classList.add('hidden');
   $('dtHeadTitle').textContent = displayAlbumName(t.album) || t.title;
   paintDetailMeta(); paintDetailPressingUI(); applyVinylTextures(t, false); applyInsertTextures(t);
 
@@ -923,6 +1246,7 @@ function paintDetailMeta() {
   const liked = isLiked(t.uid);
   $('dtLike').classList.toggle('liked', liked); $('dtLike').innerHTML = liked ? HEART_FILL_SVG : HEART_SVG;
   $('dtLikeTop').classList.toggle('liked', liked); $('dtLikeTop').innerHTML = liked ? HEART_FILL_SVG : HEART_SVG;
+  updateDetailColBtnBadge();
 
   const spec = resolveVinylSpec(t);
   const fmt = spec.style === 'water' ? '12" Liquid-Filled LP'
@@ -1408,7 +1732,7 @@ function bindDetailInteractions() {
         inspecting = false; GL.isOrbiting = false; pendingTouch = false; axisLock = null;
         el.classList.remove('tilting');
         GL.tiltTargetX = 0; GL.tiltTargetY = 0;
-        if (wasInspecting) { setDynamicDprActive(false); requestRender(650); }
+        if (wasInspecting) { setDynamicDprActive(false); flushDeferredTextureUploads(120); requestRender(650); }
       }
     };
     el.addEventListener('pointerup', endInspect);
@@ -1730,48 +2054,203 @@ window.confirmRemoveCurrent = function () {
   const t = state.view === 'player' ? getCurrentTrack() : selectedTrack(); if (!t) return;
   state.library = state.library.filter(x => x.uid !== t.uid);
   state.likedUids = state.likedUids.filter(u => u !== t.uid);
+  state.collections.forEach(c => { c.trackUids = c.trackUids.filter(u => u !== t.uid); });
   state.queue = state.queue.filter(q => q.uid !== t.uid);
-  state.shelfIndex = clamp(state.shelfIndex, 0, Math.max(0, state.library.length - 1));
+  const shelf = getActiveShelfTracks();
+  state.shelfIndex = clamp(state.shelfIndex, 0, Math.max(0, shelf.length - 1));
   GL.shelfTarget = state.shelfIndex; GL.shelfPos = state.shelfIndex;
-  saveLibrary(); saveLiked(); toast('Removed from crate'); backToShelf();
+  resetShelfSlotBindings();
+  saveLibrary(); saveLiked(); saveCollections(); toast('Removed from crate'); backToShelf();
 };
 window.toggleShuffle = function () { state.settings.shuffle = !state.settings.shuffle; saveSettings(); updateShuffleBtn(); toast('Shuffle ' + (state.settings.shuffle ? 'on' : 'off')); };
 function updateShuffleBtn() { const b = $('shuffleBtn'); if (b) b.classList.toggle('on', state.settings.shuffle); }
 window.cycleRepeat = function () { const o = ['all', 'one', 'off']; state.settings.repeat = o[(o.indexOf(state.settings.repeat) + 1) % 3]; saveSettings(); updateRepeatBtn(); toast('Repeat: ' + state.settings.repeat); };
 function updateRepeatBtn() { const b = $('repeatBtn'); if (!b) return; b.innerHTML = state.settings.repeat === 'one' ? REPEAT_ONE_SVG : REPEAT_SVG; b.classList.toggle('on', state.settings.repeat !== 'off'); }
 
-window.openAddSheet = function () { $('addScrim').classList.add('open'); setTimeout(() => { const i = $('searchInput'); if (i && state.addMode === 'search') i.focus(); }, 300); };
-window.closeAddSheet = function () { $('addScrim').classList.remove('open'); requestRender(500); };
-window.setAddMode = function (mode) { state.addMode = mode; $('segSearch').classList.toggle('on', mode === 'search'); $('segLink').classList.toggle('on', mode === 'link'); $('searchPane').style.display = mode === 'search' ? '' : 'none'; $('linkPane').style.display = mode === 'link' ? '' : 'none'; };
-window.toggleOfficialOnly = function () { state.settings.officialOnly = !state.settings.officialOnly; saveSettings(); $('officialChip').classList.toggle('on', state.settings.officialOnly); if (state.searchQuery) runSearch(); };
-window.quickSearch = function (q) { const i = $('searchInput'); if (i) i.value = q; runSearch(); };
+/* ---------- Spotlight-Style Multi-Region Search Modal ---------- */
+let _searchDebounceTimer = null;
+let _searchAbortCtrl = null;
+
+function syncSearchClearBtn() {
+  const inp = $('searchInput'), btn = $('searchClearBtn');
+  if (btn && inp) btn.classList.toggle('hidden', !inp.value.trim());
+}
+
+window.openAddSheet = function () {
+  const scrim = $('addScrim'); if (!scrim) return;
+  if ($('collectionsScrim')) $('collectionsScrim').classList.remove('open');
+  updateSearchTargetColDropdown();
+  if ($('searchRegionSelect')) $('searchRegionSelect').value = state.searchCountry || 'US';
+  if ($('scopeAlbum')) $('scopeAlbum').classList.toggle('on', state.searchEntity !== 'song');
+  if ($('scopeSong'))  $('scopeSong').classList.toggle('on', state.searchEntity === 'song');
+  syncSearchClearBtn();
+  scrim.classList.add('open');
+  setTimeout(() => { const i = $('searchInput'); if (i && state.addMode === 'search') { i.focus(); i.select(); } }, 220);
+};
+window.closeAddSheet = function () {
+  clearTimeout(_searchDebounceTimer);
+  if (_searchAbortCtrl) { _searchAbortCtrl.abort(); _searchAbortCtrl = null; }
+  $('addScrim').classList.remove('open');
+  requestRender(500);
+};
+window.setAddMode = function (mode) {
+  state.addMode = mode;
+  $('segSearch').classList.toggle('on', mode === 'search');
+  $('segLink').classList.toggle('on', mode === 'link');
+  $('searchPane').style.display = mode === 'search' ? '' : 'none';
+  $('linkPane').style.display = mode === 'link' ? '' : 'none';
+};
+window.setSearchEntity = function (entity) {
+  state.searchEntity = entity === 'song' ? 'song' : 'album';
+  if ($('scopeAlbum')) $('scopeAlbum').classList.toggle('on', state.searchEntity === 'album');
+  if ($('scopeSong'))  $('scopeSong').classList.toggle('on', state.searchEntity === 'song');
+  const inp = $('searchInput');
+  if (inp && inp.value.trim()) runSearch();
+};
+window.setSearchCountry = function (cc) {
+  state.searchCountry = String(cc || 'US').toUpperCase();
+  const inp = $('searchInput');
+  if (inp && inp.value.trim()) runSearch();
+};
+window.setSearchTargetCol = function (colId) {
+  state.searchTargetCol = colId || 'all';
+};
+window.clearSearchInput = function () {
+  clearTimeout(_searchDebounceTimer);
+  if (_searchAbortCtrl) { _searchAbortCtrl.abort(); _searchAbortCtrl = null; }
+  const inp = $('searchInput'), host = $('searchResults');
+  if (inp) { inp.value = ''; inp.focus(); }
+  state.searchQuery = '';
+  state.searchResults = [];
+  syncSearchClearBtn();
+  if (host) host.innerHTML = `<div class="spotlight-empty">Search any album or artist worldwide to fetch its real-life vinyl pressing, catalog spine, and physical disc scans.</div>`;
+};
+window.onSearchInputChanged = function () {
+  syncSearchClearBtn();
+  clearTimeout(_searchDebounceTimer);
+  const inp = $('searchInput');
+  const q = (inp && inp.value || '').trim();
+  if (!q) {
+    if (_searchAbortCtrl) { _searchAbortCtrl.abort(); _searchAbortCtrl = null; }
+    state.searchQuery = '';
+    state.searchResults = [];
+    const host = $('searchResults');
+    if (host) host.innerHTML = `<div class="spotlight-empty">Search any album or artist worldwide to fetch its real-life vinyl pressing, catalog spine, and physical disc scans.</div>`;
+    return;
+  }
+  _searchDebounceTimer = setTimeout(() => { runSearch(); }, 350);
+};
+window.quickSearch = function (q, country = '') {
+  const i = $('searchInput');
+  if (country) {
+    state.searchCountry = country.toUpperCase();
+    const sel = $('searchRegionSelect'); if (sel) sel.value = state.searchCountry;
+  }
+  if (i) i.value = q;
+  syncSearchClearBtn();
+  runSearch();
+};
 
 window.runSearch = async function () {
-  const inp = $('searchInput'), host = $('searchResults'); const q = (inp && inp.value || '').trim(); if (!q || !host) return;
-  state.searchQuery = q; host.innerHTML = `<div style="padding:26px 8px; text-align:center; color:var(--ink-3); font-size:13.5px;">Searching catalog for “${escHtml(q)}”…</div>`;
-  const [ytRes, itRes] = await Promise.all([searchStudio(q, state.settings.officialOnly), searchItunesCatalog(q)]);
-  if (state.searchQuery !== q) return;
-  const merged = itRes.length ? itRes : ytRes;
-  if (!itRes.length && ytRes.length) ytRes.forEach(tr => upgradeMeta(tr, true));
-  state.searchResults = merged; renderSearchResults();
+  clearTimeout(_searchDebounceTimer);
+  const inp = $('searchInput'), host = $('searchResults');
+  const q = (inp && inp.value || '').trim();
+  if (!q || !host) return;
+  if (_searchAbortCtrl) _searchAbortCtrl.abort();
+  _searchAbortCtrl = new AbortController();
+  const sig = _searchAbortCtrl.signal;
+  const reqSig = `${q}|${state.searchEntity}|${state.searchCountry}`;
+  state.searchQuery = q;
+
+  const entityLabel = state.searchEntity === 'album' ? 'albums' : 'tracks';
+  host.innerHTML = `<div class="spotlight-empty">Searching ${escHtml(state.searchCountry)} ${entityLabel} for “${escHtml(q)}”…</div>`;
+
+  const itRes = await searchItunesCatalog(q, {
+    entity: state.searchEntity,
+    country: state.searchCountry,
+    limit: 16,
+    signal: sig,
+  });
+  if (sig.aborted || `${state.searchQuery}|${state.searchEntity}|${state.searchCountry}` !== reqSig) return;
+
+  let merged = itRes;
+  if (!merged.length && state.searchEntity === 'song') {
+    const ytRes = await searchStudio(q, state.settings.officialOnly);
+    if (sig.aborted) return;
+    merged = ytRes;
+    ytRes.forEach(tr => upgradeMeta(tr, true));
+  }
+  state.searchResults = merged;
+  renderSearchResults();
 };
+
 function renderSearchResults() {
   const host = $('searchResults'); if (!host) return;
-  if (!state.searchResults.length) { host.innerHTML = `<div style="padding:26px 8px; text-align:center; color:var(--ink-3); font-size:13.5px;">No records found for “${escHtml(state.searchQuery)}”.</div>`; return; }
-  const hs = s => s.replace(/width="17" height="17"/, 'width="14" height="14"');
+  if (!state.searchResults.length) {
+    host.innerHTML = `<div class="spotlight-empty">No ${state.searchEntity === 'album' ? 'albums' : 'tracks'} found for “${escHtml(state.searchQuery)}” in ${escHtml(state.searchCountry)}. Try another region or spelling.</div>`;
+    return;
+  }
   host.innerHTML = state.searchResults.map((tr, idx) => {
-    const liked = isLiked(tr.uid), dur = tr.durationHint > 0 ? formatTime(tr.durationHint) : '';
+    const inCrate = isTrackInMasterLibrary(tr);
     const crop = isYtFallbackArt(tr.artwork) ? 'class="crop"' : '';
-    return `<div class="result" onclick="playFromSearch(${idx})">
+    const subParts = [tr.artist];
+    if (!tr.isAlbumResult && tr.album) subParts.push(displayAlbumName(tr.album));
+    if (tr.releaseYear) subParts.push(tr.releaseYear);
+    if (tr.isAlbumResult && tr.trackCount > 0) subParts.push(`${tr.trackCount} tracks`);
+    else if (tr.durationHint > 0) subParts.push(formatTime(tr.durationHint));
+    const displayTitle = tr.isAlbumResult ? displayAlbumName(tr.album || tr.title) : tr.title;
+    return `<div class="result" onclick="addFromSearch(${idx}, event, true)">
       <div class="result-thumb"><img crossorigin="anonymous" data-uid="${escAttr(tr.uid)}" src="${escAttr(tr.artwork)}" alt="" ${crop} /></div>
-      <div class="result-meta"><div class="result-title">${escHtml(tr.title)}</div><div class="result-sub">${escHtml(tr.artist)}${tr.album ? ' · ' + escHtml(displayAlbumName(tr.album)) : ''}${dur ? ' · ' + dur : ''}</div></div>
-      <button class="mini-act ${liked ? 'liked' : ''}" onclick="toggleLikeUid('${escAttr(tr.uid)}', event)" title="Like">${liked ? hs(HEART_FILL_SVG) : hs(HEART_SVG)}</button>
-      <button class="mini-act" onclick="addFromSearch(${idx}, event)" title="Add to crate">${ADD_SVG}</button>
+      <div class="result-meta">
+        <div class="result-title">${escHtml(displayTitle)}</div>
+        <div class="result-sub">${escHtml(subParts.filter(Boolean).join(' · '))}</div>
+      </div>
+      <button class="result-add-btn ${inCrate ? 'in-crate' : ''}" onclick="addFromSearch(${idx}, event, false)" aria-label="${inCrate ? 'Already in crate' : 'Add to crate'}">${inCrate ? '✓ In Crate' : '+ Add'}</button>
     </div>`;
   }).join('');
 }
-window.playFromSearch = function (idx) { const tr = state.searchResults[idx]; if (!tr) return; upsertLibrary(tr); closeAddSheet(); playQueue(state.searchResults.slice(), idx); };
-window.addFromSearch = function (idx, e) { if (e) e.stopPropagation(); const tr = state.searchResults[idx]; if (!tr) return; upsertLibrary(tr); upgradeMeta(tr, true); toast(`Added “${tr.title}” to shelf`); };
+
+window.playFromSearch = async function (idx) {
+  const tr = state.searchResults[idx]; if (!tr) return;
+  const targetCol = state.searchTargetCol !== 'all' ? state.searchTargetCol : null;
+  const saved = upsertLibrary(makeTrack(tr), targetCol);
+  closeAddSheet();
+  if (saved.isAlbumResult || !saved.tracklist.length) await resolveAlbumRecord(saved, saved.country || state.searchCountry);
+  enqueueRealVinylLookup(saved, true, true);
+  requestRender(700);
+  playQueue([saved], 0);
+};
+
+window.addFromSearch = function (idx, e, openAfter = false) {
+  if (e) e.stopPropagation();
+  const tr = state.searchResults[idx]; if (!tr) return;
+  const targetCol = state.searchTargetCol !== 'all' ? state.searchTargetCol : null;
+  const saved = upsertLibrary(makeTrack(tr), targetCol);
+  // Immediately resolve lead track + full tracklist and preempt MusicBrainz queue for authentic 3D pressings!
+  if (saved.isAlbumResult || !saved.tracklist.length || !saved.previewUrl) {
+    resolveAlbumRecord(saved, saved.country || state.searchCountry);
+  } else {
+    upgradeMeta(saved, true);
+  }
+  enqueueRealVinylLookup(saved, true, true);
+  requestRender(700);
+  renderSearchResults();
+  const label = displayAlbumName(saved.album || saved.title);
+  toast(`Added “${label}” to shelf`);
+  if (openAfter) {
+    closeAddSheet();
+    const shelf = getActiveShelfTracks();
+    const sIdx = shelf.findIndex(x => x.uid === saved.uid);
+    if (sIdx >= 0) {
+      state.shelfIndex = sIdx;
+      GL.shelfPos = sIdx; GL.shelfTarget = sIdx;
+      resetShelfSlotBindings();
+      renderShelfUI(); onFocusedShelfChanged();
+      openDetail();
+    }
+  }
+};
+
 window.submitLink = async function (playNow = true) {
   const urlInp = $('linkUrl'), tInp = $('linkTitle'), aInp = $('linkArtist'), fb = $('linkFeedback');
   const vid = parseYtId((urlInp && urlInp.value) || '');
@@ -1779,14 +2258,21 @@ window.submitLink = async function (playNow = true) {
   if (fb) fb.textContent = 'Fetching record metadata & artwork…';
   const meta = await fetchNoembed(vid);
   const title = (tInp && tInp.value.trim()) || meta.title, artist = (aInp && aInp.value.trim()) || meta.artist;
-  let cover = ytThumb(vid), album = '', year = '', date = '', genre = '', tc = 0, previewUrl = '';
-  const info = await fetchItunesMeta(title, artist);
-  if (info) { if (info.artwork) cover = info.artwork; album = info.album || ''; year = info.releaseYear || ''; date = info.releaseDate || ''; genre = info.genre || ''; tc = info.trackCount || 0; previewUrl = info.previewUrl || ''; }
-  const saved = upsertLibrary(makeTrack({ ytId: vid, title, artist, album, isOfficial: !!meta.isTopic, artwork: cover, previewUrl, releaseYear: year, releaseDate: date, genre, trackCount: tc }));
+  let cover = ytThumb(vid), album = '', year = '', date = '', genre = '', tc = 0, previewUrl = '', collectionId = 0;
+  const info = await fetchItunesMeta(title, artist, '', '', state.searchCountry || 'US');
+  if (info) { if (info.artwork) cover = info.artwork; album = info.album || ''; year = info.releaseYear || ''; date = info.releaseDate || ''; genre = info.genre || ''; tc = info.trackCount || 0; previewUrl = info.previewUrl || ''; collectionId = info.collectionId || 0; }
+  const targetCol = state.searchTargetCol !== 'all' ? state.searchTargetCol : null;
+  const saved = upsertLibrary(makeTrack({ ytId: vid, title, artist, album, collectionId, country: state.searchCountry || 'US', isOfficial: !!meta.isTopic, artwork: cover, previewUrl, releaseYear: year, releaseDate: date, genre, trackCount: tc }), targetCol);
+  enqueueRealVinylLookup(saved, true, true);
+  if (saved.collectionId) fetchAlbumTracklist(saved);
+  requestRender(700);
   if (urlInp) urlInp.value = ''; if (tInp) tInp.value = ''; if (aInp) aInp.value = '';
   if (fb) fb.textContent = `Added “${saved.title}”`;
-  if (playNow) { closeAddSheet(); playQueue(state.library.slice(), Math.max(0, state.library.findIndex(t => t.uid === saved.uid))); }
-  else toast(`Added “${saved.title}”`);
+  if (playNow) {
+    closeAddSheet();
+    const shelf = getActiveShelfTracks();
+    playQueue(shelf.slice(), Math.max(0, shelf.findIndex(t => t.uid === saved.uid)));
+  } else toast(`Added “${saved.title}”`);
 };
 
 let toastTimer = null;
@@ -1800,12 +2286,16 @@ function toast(msg) { const el = $('toast'); if (!el) return; el.textContent = m
 // Wire clean acyclic upward callbacks between state, api, gl, audio, and app UI!
 registerStateHooks({
   onLibraryUpsert(track, isNew) {
-    if (isNew) {
-      GL.shelfTarget = 0; GL.shelfPos = 0;
+    if (isNew && !state.digMode && !state.sharedCrateActive) {
+      const shelf = getActiveShelfTracks();
+      const idx = shelf.findIndex(t => t.uid === track.uid);
+      state.shelfIndex = idx >= 0 ? idx : 0;
+      GL.shelfTarget = state.shelfIndex; GL.shelfPos = state.shelfIndex;
+      resetShelfSlotBindings();
       renderShelfUI();
       requestRender(750);
     }
-    enqueueRealVinylLookup(track, true);
+    enqueueRealVinylLookup(track, true, true);
   },
 });
 
@@ -1822,6 +2312,13 @@ registerApiCallbacks({
       requestRender(450);
     }
   },
+  onMbTransientError(track) {
+    const active = activeTrackForVisual();
+    if (active && active.uid === track.uid && state.view === 'detail') {
+      paintDetailPressingUI();
+      updateInsertStepperUI();
+    }
+  },
   onTracklistUpdated(track) {
     invalidateTrackSleeveCache(track.uid);
     const active = activeTrackForVisual();
@@ -1832,12 +2329,14 @@ registerApiCallbacks({
     }
   },
   onMetaUpgraded(track, silent) {
+    invalidateTrackSleeveCache(track.uid);
     const active = activeTrackForVisual();
     if (active && active.uid === track.uid) {
       scheduleVinylTextureUpdate(track, true, 80);
       scheduleInsertTextureUpdate(track, true, 80);
       if (!silent) {
         updateMediaMeta(track);
+        updateShelfMeta();
         if (state.view === 'detail') paintDetailMeta();
         if (state.view === 'player') paintPlayer();
       }
@@ -1866,8 +2365,28 @@ registerAudioCallbacks({
 function setupKeyboard() {
   window.addEventListener('keydown', e => {
     const tag = (e.target && e.target.tagName || '').toLowerCase();
-    if (tag === 'input' || tag === 'textarea') { if (e.key === 'Escape' && $('addScrim').classList.contains('open')) closeAddSheet(); return; }
+    const isTyping = tag === 'input' || tag === 'textarea' || tag === 'select';
+    // Cmd/Ctrl+K always toggles Spotlight Search cleanly
+    if ((e.metaKey || e.ctrlKey) && (e.key === 'k' || e.key === 'K')) {
+      e.preventDefault();
+      if ($('addScrim').classList.contains('open')) closeAddSheet();
+      else openAddSheet();
+      return;
+    }
+    if (isTyping) {
+      if (e.key === 'Escape') {
+        if ($('addScrim').classList.contains('open')) closeAddSheet();
+        else if ($('collectionsScrim') && $('collectionsScrim').classList.contains('open')) toggleCollectionsDrawer(false);
+        else if (e.target && typeof e.target.blur === 'function') e.target.blur();
+      }
+      return;
+    }
+    if ($('collectionsScrim') && $('collectionsScrim').classList.contains('open')) {
+      if (e.key === 'Escape') toggleCollectionsDrawer(false);
+      return;
+    }
     if ($('addScrim').classList.contains('open')) { if (e.key === 'Escape') closeAddSheet(); return; }
+    if (e.key === '/') { e.preventDefault(); openAddSheet(); return; }
     if (e.key === ' ') { e.preventDefault(); togglePlayPause(); }
     else if (e.key === 'Escape' || e.key === 'Backspace') {
       e.preventDefault();
@@ -1881,7 +2400,11 @@ function setupKeyboard() {
     else if (e.key === 'ArrowLeft') { e.preventDefault(); if (state.view === 'player') prevTrack(); else if (state.view === 'shelf') stepShelf(-1); }
     else if (e.key === 'ArrowUp') { e.preventDefault(); if (state.view === 'player') adjustVolume(state.settings.volume + 5); }
     else if (e.key === 'ArrowDown') { e.preventDefault(); if (state.view === 'player') adjustVolume(state.settings.volume - 5); }
-    else if (e.key === 'Enter') { if (state.view === 'shelf' && state.library.length) openDetail(); else if (state.view === 'detail') playFromDetail(); }
+    else if (e.key === 'Enter') {
+      const shelf = getActiveShelfTracks();
+      if (state.view === 'shelf' && shelf.length) openDetail();
+      else if (state.view === 'detail') playFromDetail();
+    }
   });
 }
 
@@ -1943,7 +2466,11 @@ function hydrate() {
 
   if (saved.length) {
     state.library = saved.map(makeTrack);
-    try { const sess = JSON.parse(localStorage.getItem(KEYS.session) || 'null'); if (sess && Number.isFinite(sess.shelfIndex)) state.shelfIndex = clamp(sess.shelfIndex, 0, state.library.length - 1); } catch (e) {}
+    const shelf = getActiveShelfTracks();
+    try {
+      const sess = JSON.parse(localStorage.getItem(KEYS.session) || 'null');
+      if (sess && Number.isFinite(sess.shelfIndex)) state.shelfIndex = clamp(sess.shelfIndex, 0, Math.max(0, shelf.length - 1));
+    } catch (e) {}
     GL.shelfPos = state.shelfIndex; GL.shelfTarget = state.shelfIndex;
     renderShelfUI(); onFocusedShelfChanged();
     state.library.slice(0, 15).forEach(tr => { upgradeMeta(tr, true); enqueueRealVinylLookup(tr, false); });
@@ -1957,11 +2484,10 @@ window.addEventListener('load', () => {
   GL.lightPresetIdx = savedLpIdx >= 0 ? savedLpIdx : 0;
 
   $('volSlider').value = state.settings.volume;
-  $('shuffleBtn').innerHTML = SHUFFLE_SVG; $('addBtn').innerHTML = ADD_SVG;
+  $('shuffleBtn').innerHTML = SHUFFLE_SVG;
   $('dtLike').innerHTML = HEART_SVG; $('dtLikeTop').innerHTML = HEART_SVG; $('likeGlyph').innerHTML = HEART_SVG;
-  $('officialChip').classList.toggle('on', state.settings.officialOnly);
   updatePlayGlyphs(); updateRepeatBtn(); updateShuffleBtn();
-  updateFoleyBtn(); updateCrackleBtn(); updateLightingUI();
+  updateFoleyBtn(); updateCrackleBtn(); updateLightingUI(); updateCrateSwitcherUI();
 
   // Lazily unlock Web Audio Foley on the first user interaction (iOS Safari safe!)
   const unlockOnce = () => { Foley.unlock(); };

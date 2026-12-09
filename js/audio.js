@@ -3,7 +3,7 @@
    ========================================================================== */
 import { $, clamp } from './utils.js';
 import {
-  state, getCurrentTrack, saveSettings, saveLibrary, saveSession, saveAll,
+  state, getActiveShelfTracks, getCurrentTrack, saveSettings, saveLibrary, saveSession, saveAll,
 } from './state.js';
 import {
   fetchItunesMeta, enqueueRealVinylLookup, fetchStreamUrl, searchStudio, upgradeMeta,
@@ -20,7 +20,7 @@ const _audioCbs = {
 };
 export function registerAudioCallbacks(cbs = {}) { Object.assign(_audioCbs, cbs); }
 
-function updateMediaMeta(track) { if (!('mediaSession' in navigator) || !track) return; try { navigator.mediaSession.metadata = new MediaMetadata({ title: track.title || 'Track', artist: track.artist || 'Artist', album: track.album || 'LUUP', artwork: track.artwork ? [{ src: track.artwork, sizes: '600x600', type: 'image/jpeg' }] : [] }); } catch (e) {} }
+function updateMediaMeta(track) { if (!('mediaSession' in navigator) || !track) return; try { navigator.mediaSession.metadata = new MediaMetadata({ title: track.title || 'Track', artist: track.artist || 'Artist', album: track.album || 'LUUP', artwork: track.artwork ? [{ src: track.artwork, sizes: '1000x1000', type: 'image/jpeg' }] : [] }); } catch (e) {} }
 function syncMediaState() { if (!('mediaSession' in navigator)) return; try { navigator.mediaSession.playbackState = state.isPlaying ? 'playing' : 'paused'; if (typeof navigator.mediaSession.setPositionState === 'function' && state.duration > 0) navigator.mediaSession.setPositionState({ duration: state.duration, playbackRate: 1, position: clamp(state.currentTime || 0, 0, state.duration) }); } catch (e) {} }
 function setupMediaHandlers() { if (!('mediaSession' in navigator)) return; try { navigator.mediaSession.setActionHandler('play', () => { if (!state.isPlaying) togglePlayPause(); }); navigator.mediaSession.setActionHandler('pause', () => { if (state.isPlaying) togglePlayPause(); }); navigator.mediaSession.setActionHandler('previoustrack', () => prevTrack()); navigator.mediaSession.setActionHandler('nexttrack', () => nextTrack(false)); navigator.mediaSession.setActionHandler('seekto', d => { if (d && Number.isFinite(d.seekTime) && state.duration > 0) seekToRatio(d.seekTime / state.duration); }); } catch (e) {} }
 function stopBgAudio() { const el = $('bgAudioPlayer'); if (el) { try { el.pause(); } catch (e) {} el.removeAttribute('src'); try { el.load(); } catch (e) {} } }
@@ -90,7 +90,8 @@ async function playQueue(tracks, startIndex = 0) {
   state.queue = tracks; state.queueIndex = ((startIndex % tracks.length) + tracks.length) % tracks.length;
   const track = getCurrentTrack(); if (!track) return;
   const token = ++state.playRequestToken; state.hasLoadedTrack = true;
-  const li = state.library.findIndex(t => t.uid === track.uid);
+  const shelf = getActiveShelfTracks();
+  const li = shelf.findIndex(t => t.uid === track.uid);
   if (li >= 0) { state.shelfIndex = li; GL.shelfTarget = li; GL.shelfPos = li; }
   state.duration = track.durationHint || 0; state.currentTime = 0; state.playbackStatus = 'Cueing record…';
   saveSession(); updateMediaMeta(track); upgradeMeta(track, false); enqueueRealVinylLookup(track, true); applyVinylTextures(track);
@@ -110,7 +111,7 @@ async function playQueue(tracks, startIndex = 0) {
   }
   if (track.previewUrl) await playUrlOnAudio(track.previewUrl, track, token, 'Studio preview');
   else {
-    const meta = await fetchItunesMeta(track.title, track.artist);
+    const meta = await fetchItunesMeta(track.title, track.artist, '', track.album || '', track.country || 'US');
     if (token !== state.playRequestToken) return;
     if (meta && meta.previewUrl) { track.previewUrl = meta.previewUrl; saveLibrary(); await playUrlOnAudio(track.previewUrl, track, token, 'Studio preview'); }
     else { state.isPlaying = false; state.playbackStatus = 'Audio stream unavailable'; (_audioCbs.paintPlayer && _audioCbs.paintPlayer)(); (_audioCbs.updateMiniDock && _audioCbs.updateMiniDock)(); }
@@ -121,7 +122,7 @@ export function togglePlayPause() {
   const track = getCurrentTrack(); if (!track) return;
   if (state.activeEngine === 'AUDIO') {
     const el = $('bgAudioPlayer');
-    if (!el || !el.src) { playQueue(state.queue.length ? state.queue : state.library, state.queueIndex); return; }
+    if (!el || !el.src) { playQueue(state.queue.length ? state.queue : getActiveShelfTracks(), state.queueIndex); return; }
     if (el.paused) el.play().then(() => { state.isPlaying = true; state.needsTapToStart = false; syncYtPollTimer(); requestRender(700); syncMediaState(); (_audioCbs.paintPlayer && _audioCbs.paintPlayer)(); (_audioCbs.updateMiniDock && _audioCbs.updateMiniDock)(); }).catch(() => {});
     else { el.pause(); state.isPlaying = false; syncYtPollTimer(); requestRender(700); syncMediaState(); (_audioCbs.paintPlayer && _audioCbs.paintPlayer)(); (_audioCbs.updateMiniDock && _audioCbs.updateMiniDock)(); }
     return;

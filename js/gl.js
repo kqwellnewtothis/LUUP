@@ -7,7 +7,7 @@ import {
   $, clamp, lerp, lerpSnap, smoothstep, hashStr, shadeHex,
   isYtFallbackArt, loadedImageCache, failedImageUrls, loadCorsImage,
 } from './utils.js';
-import { state, getCurrentTrack } from './state.js';
+import { state, getActiveShelfTracks, getCurrentTrack } from './state.js';
 import {
   paletteCache, resolveVinylSpec, extractPaletteFromImage,
   getTrackPalette, getEffectiveRealSet, classifyMediumScan,
@@ -78,6 +78,7 @@ const GL = {
   detailScrollTop: 0, isDualPane: false,
   detailHiResReady: false, detailHiResTimer: null,
   vinylRebuildTimer: null, insertRebuildTimer: null,
+  pendingVinylRebuild: null, pendingInsertRebuild: null, pendingHiResUpgrade: false, deferredFlushTimer: null,
   baseDpr: 1.5, currentDpr: 1.5, dprRestoreTimer: null,
   shelfPos: 0, shelfTarget: 0, shelfVel: 0, isDraggingShelf: false,
   tiltX: 0, tiltY: 0, tiltTargetX: 0, tiltTargetY: 0,
@@ -824,21 +825,84 @@ function getCachedWaxArt(track, spec, coverImg, fullDiscImg, discUrl = '') {
   return tex;
 }
 
-/* Coalesce cascading async metadata/image texture rebuilds (80ms debounce) */
+/* Coalesce cascading async metadata/image texture rebuilds (80ms debounce)
+   and DEFER uploads while actively orbiting/dragging so 3D rotation never hitches! */
 function scheduleVinylTextureUpdate(track, forceRebuild = false, delayMs = 80) {
   if (!track) return;
+  if (GL.isOrbiting || GL.isDraggingShelf) {
+    GL.pendingVinylRebuild = {
+      uid: track.uid,
+      forceRebuild: forceRebuild || Boolean(GL.pendingVinylRebuild && GL.pendingVinylRebuild.forceRebuild),
+    };
+    return;
+  }
   clearTimeout(GL.vinylRebuildTimer);
   GL.vinylRebuildTimer = setTimeout(() => {
+    if (GL.isOrbiting || GL.isDraggingShelf) {
+      GL.pendingVinylRebuild = { uid: track.uid, forceRebuild };
+      return;
+    }
     const cur = activeTrackForVisual();
     if (cur && cur.uid === track.uid) applyVinylTextures(cur, forceRebuild);
   }, delayMs);
 }
 function scheduleInsertTextureUpdate(track, forceRebuild = false, delayMs = 80) {
   if (!track) return;
+  if (GL.isOrbiting || GL.isDraggingShelf) {
+    GL.pendingInsertRebuild = {
+      uid: track.uid,
+      forceRebuild: forceRebuild || Boolean(GL.pendingInsertRebuild && GL.pendingInsertRebuild.forceRebuild),
+    };
+    return;
+  }
   clearTimeout(GL.insertRebuildTimer);
   GL.insertRebuildTimer = setTimeout(() => {
+    if (GL.isOrbiting || GL.isDraggingShelf) {
+      GL.pendingInsertRebuild = { uid: track.uid, forceRebuild };
+      return;
+    }
     const cur = activeTrackForVisual();
     if (cur && cur.uid === track.uid) applyInsertTextures(cur, forceRebuild);
+  }, delayMs);
+}
+function requestDetailHiResUpgrade(delayMs = 180) {
+  clearTimeout(GL.detailHiResTimer);
+  GL.pendingHiResUpgrade = false;
+  GL.detailHiResTimer = setTimeout(() => {
+    if (state.view !== 'detail') return;
+    if (GL.isOrbiting || GL.isDraggingShelf) {
+      GL.pendingHiResUpgrade = true;
+      return;
+    }
+    GL.detailHiResReady = true;
+    const cur = activeTrackForVisual();
+    if (cur) applyVinylTextures(cur, false);
+    requestRender(400);
+  }, delayMs);
+}
+function flushDeferredTextureUploads(delayMs = 120) {
+  clearTimeout(GL.deferredFlushTimer);
+  GL.deferredFlushTimer = setTimeout(() => {
+    if (GL.isOrbiting || GL.isDraggingShelf) return;
+    const cur = activeTrackForVisual();
+    let didWork = false;
+    if (GL.pendingHiResUpgrade && state.view === 'detail') {
+      GL.pendingHiResUpgrade = false;
+      GL.detailHiResReady = true;
+      if (cur) applyVinylTextures(cur, false);
+      didWork = true;
+    }
+    if (GL.pendingVinylRebuild) {
+      const p = GL.pendingVinylRebuild;
+      GL.pendingVinylRebuild = null;
+      if (cur && cur.uid === p.uid) { applyVinylTextures(cur, p.forceRebuild); didWork = true; }
+    }
+    if (GL.pendingInsertRebuild) {
+      const p = GL.pendingInsertRebuild;
+      GL.pendingInsertRebuild = null;
+      if (cur && cur.uid === p.uid) { applyInsertTextures(cur, p.forceRebuild); didWork = true; }
+    }
+    if (didWork) requestRender(450);
   }, delayMs);
 }
 
@@ -1132,7 +1196,8 @@ function applyInsertTextures(track, forceRebuild = false) {
 
 function activeTrackForVisual() {
   if (state.view === 'player') return getCurrentTrack();
-  return state.library[state.shelfIndex] || state.library[0] || null;
+  const shelf = getActiveShelfTracks();
+  return shelf[state.shelfIndex] || shelf[0] || null;
 }
 
 /* ==========================================================================
@@ -1151,6 +1216,10 @@ const _slotWorld  = { x: 0, y: 0, w: 1, h: 1, worldW: 1, worldH: 1 };
 const _fsWorld    = { x: 0, y: 0, w: 1, h: 1, worldW: 1, worldH: 1 };
 const _deckWorld  = { x: 0, y: 0, w: 1, h: 1, worldW: 1, worldH: 1 };
 
+
+function resetShelfSlotBindings() {
+  GL.sleeves.forEach(s => { s.boundKey = null; });
+}
 
 function invalidateTrackSleeveCache(uid) {
   for (const [k, pack] of GL.sleeveTexCache.entries()) {
@@ -1206,9 +1275,10 @@ function tickGL(now) {
     return;
   }
 
-  // Idle / background throttling: sleep cleanly when tab is hidden or Add Sheet covers the viewport
+  // Idle / background throttling: sleep cleanly when tab is hidden or full modal scrim covers viewport
   const addScrim = $('addScrim');
-  if (document.hidden || (addScrim && addScrim.classList.contains('open'))) {
+  const colScrim = $('collectionsScrim');
+  if (document.hidden || (addScrim && addScrim.classList.contains('open')) || (colScrim && colScrim.classList.contains('open'))) {
     GL.lastT = now;
     document.documentElement.dataset.glActive = '0';
     return;
@@ -1256,7 +1326,8 @@ function tickGL(now) {
     GL.curLight.vCol3.lerp(_tmpCol.setRGB(lp.vCol3[0], lp.vCol3[1], lp.vCol3[2]), kL);
   }
 
-  const maxIdx = Math.max(0, state.library.length - 1);
+  const shelfTracks = getActiveShelfTracks();
+  const maxIdx = Math.max(0, shelfTracks.length - 1);
   if (!GL.isDraggingShelf) {
     if (Math.abs(GL.shelfVel) > 0.02) {
       GL.shelfPos += GL.shelfVel * dt;
@@ -1270,7 +1341,7 @@ function tickGL(now) {
       if (Math.abs(GL.shelfPos - GL.shelfTarget) < 0.0008) GL.shelfPos = GL.shelfTarget;
     }
     const nearest = clamp(Math.round(GL.shelfPos), 0, maxIdx);
-    if (nearest !== state.shelfIndex && state.library.length > 0 && state.view === 'shelf') {
+    if (nearest !== state.shelfIndex && shelfTracks.length > 0 && state.view === 'shelf') {
       state.shelfIndex = nearest;
       if (_glCbs.onFocusedShelfChanged) _glCbs.onFocusedShelfChanged();
     }
@@ -1298,7 +1369,7 @@ function tickGL(now) {
   const reinsertDip = Math.sin(GL.reinsertAnim * Math.PI);
 
   const view = state.view;
-  const hasLib = state.library.length > 0;
+  const hasLib = shelfTracks.length > 0 || (view === 'player' && Boolean(getCurrentTrack()));
   const kPose = 1 - Math.pow(0.00028, dt);
   const vp = GL.vinylPose;
 
@@ -1370,9 +1441,9 @@ function tickGL(now) {
       const libIdx = centerIdx + offset;
       const slot = GL.sleeves[slotI];
 
-      if (libIdx < 0 || libIdx >= state.library.length) { slot.group.visible = false; continue; }
+      if (libIdx < 0 || libIdx >= shelfTracks.length) { slot.group.visible = false; continue; }
       slot.group.visible = true;
-      ensureSleeveTextures(slot, state.library[libIdx], libIdx, false);
+      ensureSleeveTextures(slot, shelfTracks[libIdx], libIdx, false);
 
       const diff = libIdx - GL.shelfPos;
       const absD = Math.abs(diff);
@@ -1464,9 +1535,9 @@ function tickGL(now) {
       : clamp(Math.min(availH * 0.86, (availW * 0.92) / 2.24) / (VINYL_RAD * 2), 0.24, 1.28) * zoomMul;
 
     const centerSlot = GL.sleeves[centerSlotIdx];
-    const track = state.library[state.shelfIndex] || state.library[0];
-    // Upgrade inspected front & back jackets to 1024×1024 once Pull Record animation is underway (180ms defer)!
-    ensureSleeveTextures(centerSlot, track, state.shelfIndex, GL.detailHiResReady);
+    const track = shelfTracks[state.shelfIndex] || shelfTracks[0] || getCurrentTrack();
+    // Upgrade inspected front & back jackets to 1024×1024 only when NOT actively orbiting (zero drag hitch!)
+    if (track) ensureSleeveTextures(centerSlot, track, state.shelfIndex, GL.detailHiResReady && !GL.isOrbiting);
 
     for (let i = 0; i < MAX_COVER_SLOTS; i++) {
       if (i === centerSlotIdx) continue;
@@ -1765,8 +1836,9 @@ export {
   IS_TOUCH_DEVICE, GL, getBaseDpr, setDynamicDprActive, measureCachedRects,
   bakeRoomEnvironment, initGL, buildSleevesPool, setSleeveOpacity,
   buildVinylRecord, buildCompareRig, buildInnerInsert, buildTurntableDeck,
-  resizeGL, worldForRect, invalidateTrackSleeveCache,
+  resizeGL, worldForRect, resetShelfSlotBindings, invalidateTrackSleeveCache,
   applyVinylTextures, getCompareBOverride, applyCompareTextures,
   applyInsertTextures, scheduleVinylTextureUpdate, scheduleInsertTextureUpdate,
+  requestDetailHiResUpgrade, flushDeferredTextureUploads,
   activeTrackForVisual, tickGL,
 };

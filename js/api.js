@@ -11,6 +11,7 @@ import { findRealPressing, parsePressingVariant } from './pressings.js';
 
 const _apiCbs = {
   onMbApplied: null,
+  onMbTransientError: null,
   onTracklistUpdated: null,
   onMetaUpgraded: null,
 };
@@ -133,6 +134,10 @@ async function fetchReleaseCaa(mbid) {
   } catch (e) { return null; }
 }
 
+function mbCacheKeyFor(track) {
+  return `mb3:${(track.artist || '').toLowerCase()}|${displayAlbumName(track.album || track.title).toLowerCase()}`;
+}
+
 function enqueueRealVinylLookup(track, highPriority = false, forceVersions = false) {
   if (!track) return;
   if (track.mbChecked && (!forceVersions || (Array.isArray(track.versions) && track.versions.length > 0))) return;
@@ -157,15 +162,50 @@ function enqueueRealVinylLookup(track, highPriority = false, forceVersions = fal
     if (!forceVersions) return;
   }
 
-  const key = `mb3:${(track.artist || '').toLowerCase()}|${displayAlbumName(track.album || track.title).toLowerCase()}`;
-  if (state.mbCache[key]) {
+  const key = mbCacheKeyFor(track);
+  if (state.mbCache[key] && state.mbCache[key] !== null) {
     applyMbInfo(track, state.mbCache[key]);
     return;
   }
-  if (mbQueue.some(q => q.track.uid === track.uid)) return;
+
+  // Preempt mbQueue: if already queued and now highPriority, move it straight to the front!
+  const existingIdx = mbQueue.findIndex(q => q.track.uid === track.uid);
+  if (existingIdx >= 0) {
+    if (highPriority && existingIdx > 0) {
+      const [item] = mbQueue.splice(existingIdx, 1);
+      item.track = track;
+      mbQueue.unshift(item);
+    }
+    drainMbQueue();
+    return;
+  }
   if (highPriority) mbQueue.unshift({ track, key });
   else mbQueue.push({ track, key });
   drainMbQueue();
+}
+
+function refreshTrackArchive(track) {
+  if (!track) return;
+  const key = mbCacheKeyFor(track);
+  delete state.mbCache[key];
+  saveMbCache();
+  if (track.mbReleaseId) caaReleaseCache.delete(track.mbReleaseId);
+  if (Array.isArray(track.versions)) {
+    track.versions.forEach(v => { if (v && v.mbid) caaReleaseCache.delete(v.mbid); });
+  }
+  if (track.collectionId) {
+    delete state.coverCache['tl:' + track.collectionId];
+    saveCoverCache();
+  }
+  Object.assign(track, {
+    mbChecked: false, mbReleaseId: '', mbBarcode: '', mbCatno: '', mbLabel: '',
+    mbMediumUrl: '', mbDiscUrl: '', mbLabelAUrl: '', mbLabelBUrl: '',
+    mbBackUrl: '', mbSpineUrl: '', mbInsertUrl: '', mbInsertFrontUrl: '', mbInsertBackUrl: '',
+    mbInserts: [], mbMediumUrls: [], mbVariant: null, versions: [], tracklist: [],
+  });
+  saveLibrary();
+  enqueueRealVinylLookup(track, true, true);
+  fetchAlbumTracklist(track);
 }
 
 function applyMbInfo(track, info) {
@@ -197,16 +237,61 @@ async function drainMbQueue() {
   mbBusy = true;
   while (mbQueue.length) {
     const { track, key } = mbQueue.shift();
-    if (state.mbCache[key]) { applyMbInfo(track, state.mbCache[key]); continue; }
+    if (state.mbCache[key] && state.mbCache[key] !== null) { applyMbInfo(track, state.mbCache[key]); continue; }
     const wait = Math.max(0, 1250 - (Date.now() - mbLastCall));
     if (wait > 0) await new Promise(r => setTimeout(r, wait));
     mbLastCall = Date.now();
     const info = await fetchMusicBrainzVinyl(track);
+    if (info === null) {
+      // Transient 503/429/network/timeout error: NEVER poison state.mbCache! Leave track.mbChecked=false for clean retry.
+      if (_apiCbs.onMbTransientError) _apiCbs.onMbTransientError(track);
+      continue;
+    }
     state.mbCache[key] = info;
     saveMbCache();
     applyMbInfo(track, info);
   }
   mbBusy = false;
+}
+
+async function mbFetchJson(url, timeoutMs = 6000) {
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), timeoutMs);
+  try {
+    const res = await fetch(url, { signal: ctrl.signal, headers: { Accept: 'application/json' } });
+    clearTimeout(timer);
+    if (res.status === 429 || res.status >= 500) return { ok: false, transient: true, data: null };
+    if (!res.ok) return { ok: false, transient: false, data: null };
+    const data = await res.json();
+    return { ok: true, transient: false, data };
+  } catch (e) {
+    clearTimeout(timer);
+    return { ok: false, transient: true, data: null };
+  }
+}
+
+function normUnicode(s) {
+  return String(s || '').toLowerCase().normalize('NFKC').replace(/[^\p{L}\p{N}]+/gu, '');
+}
+
+function pickBestReleaseGroup(groups, album, cleanArtist) {
+  if (!Array.isArray(groups) || !groups.length) return null;
+  const nAlb = normUnicode(album);
+  const nArt = normUnicode(cleanArtist);
+  let best = null, bestScore = -1;
+  for (const g of groups) {
+    if (!g || !g.id) continue;
+    const gTitle = normUnicode(g.title || '');
+    const gArtists = (Array.isArray(g['artist-credit']) ? g['artist-credit'] : [])
+      .map(ac => normUnicode((ac && (ac.name || (ac.artist && ac.artist.name))) || '')).join(' ');
+    let sc = Number(g.score || 0);
+    if (nAlb && gTitle === nAlb) sc += 40;
+    else if (nAlb && (gTitle.includes(nAlb) || nAlb.includes(gTitle))) sc += 22;
+    if (nArt && gArtists.includes(nArt)) sc += 32;
+    if (/^album$/i.test(g['primary-type'] || '')) sc += 12;
+    if (sc > bestScore) { bestScore = sc; best = g; }
+  }
+  return bestScore >= 65 ? best : groups[0];
 }
 
 async function fetchMusicBrainzVinyl(track) {
@@ -215,24 +300,32 @@ async function fetchMusicBrainzVinyl(track) {
   const empty = { mbReleaseId: '', barcode: '', catno: '', label: '', discUrl: '', labelAUrl: '', labelBUrl: '', backUrl: '', spineUrl: '', insertFrontUrl: '', insertBackUrl: '', inserts: [], mediumUrls: [], variant: null, versions: [] };
   if (!cleanArtist || !album) return empty;
   try {
+    // 1. Strict quoted release-group + artist query
     const rgQuery = `releasegroup:"${album.replace(/"/g, '')}" AND artist:"${cleanArtist.replace(/"/g, '')}"`;
-    const ctrl1 = new AbortController(); const t1 = setTimeout(() => ctrl1.abort(), 5500);
-    const rgRes = await fetch(`https://musicbrainz.org/ws/2/release-group?query=${encodeURIComponent(rgQuery)}&fmt=json&limit=3`, { signal: ctrl1.signal });
-    clearTimeout(t1);
-    if (!rgRes.ok) return empty;
-    const rgData = await rgRes.json();
-    const rg = rgData && rgData['release-groups'] && rgData['release-groups'][0];
-    if (!rg || !rg.id) return empty;
+    const rgRes1 = await mbFetchJson(`https://musicbrainz.org/ws/2/release-group?query=${encodeURIComponent(rgQuery)}&fmt=json&limit=4`, 5800);
+    if (rgRes1.transient) return null; // Transient error — do NOT poison mbCache!
+    let groups = (rgRes1.ok && rgRes1.data && rgRes1.data['release-groups']) || [];
+
+    // 2. Multi-script / fuzzy fallback for Chinese, Japanese, Korean, Cyrillic, or deluxe/variant titles
+    if (!groups.length) {
+      await new Promise(r => setTimeout(r, 1150));
+      mbLastCall = Date.now();
+      const fuzzyQ = `${album} ${cleanArtist}`.replace(/[":()\[\]]+/g, ' ').trim();
+      const rgRes2 = await mbFetchJson(`https://musicbrainz.org/ws/2/release-group?query=${encodeURIComponent(fuzzyQ)}&fmt=json&limit=8`, 6000);
+      if (rgRes2.transient) return null;
+      groups = (rgRes2.ok && rgRes2.data && rgRes2.data['release-groups']) || [];
+    }
+
+    const rg = pickBestReleaseGroup(groups, album, cleanArtist);
+    if (!rg || !rg.id) return empty; // Real 200 OK "not found"
 
     await new Promise(r => setTimeout(r, 1150));
     mbLastCall = Date.now();
 
-    const ctrl2 = new AbortController(); const t2 = setTimeout(() => ctrl2.abort(), 6000);
-    const relRes = await fetch(`https://musicbrainz.org/ws/2/release?release-group=${encodeURIComponent(rg.id)}&inc=media+labels&fmt=json&limit=50`, { signal: ctrl2.signal });
-    clearTimeout(t2);
+    const relRes = await mbFetchJson(`https://musicbrainz.org/ws/2/release?release-group=${encodeURIComponent(rg.id)}&inc=media+labels&fmt=json&limit=50`, 6500);
+    if (relRes.transient) return null; // Transient 503/429/timeout — do NOT poison mbCache!
     if (!relRes.ok) return empty;
-    const relData = await relRes.json();
-    const allRels = (relData && relData.releases) || [];
+    const allRels = (relRes.data && relRes.data.releases) || [];
     const vinylRels = allRels.filter(r => Array.isArray(r.media) && r.media.some(m => /vinyl/i.test(m.format || '')));
     const pool = vinylRels.length ? vinylRels : allRels;
     if (!pool.length) return empty;
@@ -296,7 +389,6 @@ async function fetchMusicBrainzVinyl(track) {
     for (const rel of artRels) {
       const parsed = await fetchReleaseCaa(rel.mbid);
       if (!parsed) continue;
-      // Attach CAA manifest onto matching version item so instant switching needs zero re-fetch!
       const verMatch = out.versions.find(v => v.mbid === rel.mbid);
       if (verMatch) {
         verMatch.caa = parsed;
@@ -315,15 +407,16 @@ async function fetchMusicBrainzVinyl(track) {
       if (out.backUrl && out.inserts.length && out.labelAUrl) break;
     }
     return out;
-  } catch (e) { return empty; }
+  } catch (e) { return null; }
 }
 
 /* Fetches real album full tracklist from Apple iTunes Lookup API (for authentic Back Cover & Inner Sleeve Insert!) */
 async function fetchAlbumTracklist(track) {
   if (!track || (Array.isArray(track.tracklist) && track.tracklist.length)) return track?.tracklist || [];
+  const country = (track.country || 'US').toUpperCase();
   let cid = track.collectionId;
   if (!cid) {
-    const info = await fetchItunesMeta(track.title, track.artist);
+    const info = await fetchItunesMeta(track.title, track.artist, '', track.album || '', country);
     if (info && info.collectionId) { track.collectionId = cid = info.collectionId; }
   }
   if (!cid) return [];
@@ -335,14 +428,23 @@ async function fetchAlbumTracklist(track) {
   }
   try {
     const ctrl = new AbortController(); const t = setTimeout(() => ctrl.abort(), 4500);
-    const res = await fetch(`https://itunes.apple.com/lookup?id=${encodeURIComponent(cid)}&entity=song`, { signal: ctrl.signal });
+    const res = await fetch(`https://itunes.apple.com/lookup?id=${encodeURIComponent(cid)}&entity=song&country=${encodeURIComponent(country)}`, { signal: ctrl.signal });
     clearTimeout(t);
     if (!res.ok) return [];
     const data = await res.json();
-    const songs = ((data && data.results) || [])
-      .filter(r => r.wrapperType === 'track' && r.trackName)
+    const rawSongs = ((data && data.results) || []).filter(r => r.wrapperType === 'track' && r.trackName);
+    const songs = rawSongs
       .slice(0, 18)
       .map(r => ({ num: r.trackNumber || 0, name: r.trackName, dur: r.trackTimeMillis ? formatTime(Math.round(r.trackTimeMillis / 1000)) : '' }));
+    // If album-level record lacked lead track audio preview, grab lead track preview immediately!
+    if (rawSongs.length) {
+      const lead = rawSongs.find(r => r.previewUrl) || rawSongs[0];
+      if (!track.previewUrl && lead.previewUrl) track.previewUrl = lead.previewUrl;
+      if (!track.durationHint && lead.trackTimeMillis) track.durationHint = Math.round(lead.trackTimeMillis / 1000);
+      if (track.isAlbumResult && lead.trackName && (!track.title || track.title === track.album)) {
+        track.title = lead.trackName;
+      }
+    }
     if (songs.length) {
       track.tracklist = songs;
       state.coverCache[cacheKey] = songs;
@@ -353,22 +455,50 @@ async function fetchAlbumTracklist(track) {
   } catch (e) { return []; }
 }
 
+async function resolveAlbumRecord(track, country = 'US') {
+  if (!track) return track;
+  const cc = (track.country || country || 'US').toUpperCase();
+  if (track.collectionId) {
+    await fetchAlbumTracklist(track);
+  } else {
+    const info = await fetchItunesMeta(track.title, track.artist, `${track.artist} ${track.album || track.title}`, track.album || '', cc);
+    if (info) {
+      if (info.artwork && !track.artwork) track.artwork = info.artwork;
+      if (info.collectionId) track.collectionId = info.collectionId;
+      if (info.previewUrl && !track.previewUrl) track.previewUrl = info.previewUrl;
+      if (info.durationHint && !track.durationHint) track.durationHint = info.durationHint;
+      if (info.releaseYear && !track.releaseYear) track.releaseYear = info.releaseYear;
+      if (info.releaseDate && !track.releaseDate) track.releaseDate = info.releaseDate;
+      if (info.genre && !track.genre) track.genre = info.genre;
+      if (info.trackCount && !track.trackCount) track.trackCount = info.trackCount;
+      if (track.isAlbumResult && info.title && (!track.title || track.title === track.album)) track.title = info.title;
+      if (track.collectionId) await fetchAlbumTracklist(track);
+    }
+  }
+  saveLibrary();
+  if (_apiCbs.onMetaUpgraded) _apiCbs.onMetaUpgraded(track, false);
+  return track;
+}
 
-async function fetchItunesMeta(title, artist, extraQuery = '', preferredAlbum = '') {
+async function fetchItunesMeta(title, artist, extraQuery = '', preferredAlbum = '', country = 'US') {
   const { cleanTitle, cleanArtist } = cleanForMeta(title, artist);
   const q = extraQuery || `${cleanArtist} ${cleanTitle}`.trim();
   if (!q) return null;
-  const key = 'it2:' + q.toLowerCase() + (preferredAlbum ? '|' + preferredAlbum.toLowerCase() : '');
+  const cc = String(country || 'US').toUpperCase();
+  const key = `it3:${cc}:${q.toLowerCase()}${preferredAlbum ? '|' + preferredAlbum.toLowerCase() : ''}`;
   if (state.coverCache[key]) {
     state.coverCache[key].artwork = upgradeArtUrl1000(state.coverCache[key].artwork);
     return state.coverCache[key];
   }
   try {
     const ctrl = new AbortController(); const timer = setTimeout(() => ctrl.abort(), 5500);
-    const res = await fetch(`https://itunes.apple.com/search?term=${encodeURIComponent(q)}&media=music&entity=song&limit=10`, { signal: ctrl.signal });
+    const res = await fetch(`https://itunes.apple.com/search?term=${encodeURIComponent(q)}&media=music&entity=song&country=${encodeURIComponent(cc)}&limit=10`, { signal: ctrl.signal });
     clearTimeout(timer); if (!res.ok) return null;
     const data = await res.json(); const results = (data && data.results) || [];
-    if (!results.length) return null;
+    if (!results.length) {
+      if (cc !== 'US') return fetchItunesMeta(title, artist, extraQuery, preferredAlbum, 'US');
+      return null;
+    }
     let best = results[0];
     if (cleanArtist) {
       const lowA = cleanArtist.toLowerCase(), lowT = cleanTitle.toLowerCase(), lowAlb = preferredAlbum.toLowerCase();
@@ -385,6 +515,7 @@ async function fetchItunesMeta(title, artist, extraQuery = '', preferredAlbum = 
       artwork: art ? art.replace(/\/\d+x\d+bb\./, '/1000x1000bb.') : '',
       album: best.collectionName || '', title: best.trackName || title, artist: best.artistName || artist,
       collectionId: best.collectionId || 0,
+      country: cc,
       releaseYear: year, releaseDate: date, genre: best.primaryGenreName || '',
       trackCount: best.trackCount || 0, previewUrl: best.previewUrl || '',
       durationHint: best.trackTimeMillis ? Math.round(best.trackTimeMillis / 1000) : 0,
@@ -393,33 +524,111 @@ async function fetchItunesMeta(title, artist, extraQuery = '', preferredAlbum = 
   } catch (e) { return null; }
 }
 
-async function searchItunesCatalog(q) {
+async function searchItunesCatalog(q, opts = {}) {
+  const entity = opts.entity === 'song' ? 'song' : 'album';
+  const country = String(opts.country || 'US').toUpperCase();
+  const limit = opts.limit || 16;
+  const outerSignal = opts.signal || null;
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), 5000);
+  const onOuterAbort = () => ctrl.abort();
+  if (outerSignal) {
+    if (outerSignal.aborted) { clearTimeout(timer); return []; }
+    outerSignal.addEventListener('abort', onOuterAbort, { once: true });
+  }
   try {
-    const ctrl = new AbortController(); const timer = setTimeout(() => ctrl.abort(), 4500);
-    const res = await fetch(`https://itunes.apple.com/search?term=${encodeURIComponent(q)}&media=music&entity=song&limit=14`, { signal: ctrl.signal });
-    clearTimeout(timer); if (!res.ok) return [];
+    const url = `https://itunes.apple.com/search?term=${encodeURIComponent(q)}&media=music&entity=${entity}&country=${encodeURIComponent(country)}&limit=${limit}`;
+    const res = await fetch(url, { signal: ctrl.signal });
+    clearTimeout(timer);
+    if (outerSignal) outerSignal.removeEventListener('abort', onOuterAbort);
+    if (!res.ok) return [];
     const data = await res.json();
-    return ((data && data.results) || []).map(r => {
+    const raw = (data && data.results) || [];
+    const seen = new Set();
+    const out = [];
+    for (const r of raw) {
       const year = r.releaseDate ? String(r.releaseDate).slice(0, 4) : '';
       let date = '';
       if (r.releaseDate) { try { date = new Date(r.releaseDate).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }).toUpperCase(); } catch (e) {} }
-      return makeTrack({
-        title: r.trackName || 'Untitled', artist: r.artistName || 'Unknown', album: r.collectionName || '',
-        collectionId: r.collectionId || 0,
-        isOfficial: true, artwork: (r.artworkUrl100 || '').replace(/\/\d+x\d+bb\./, '/1000x1000bb.'),
-        previewUrl: r.previewUrl || '', releaseYear: year, releaseDate: date,
-        genre: r.primaryGenreName || '', trackCount: r.trackCount || 0,
-        durationHint: r.trackTimeMillis ? Math.round(r.trackTimeMillis / 1000) : 0,
-      });
-    });
-  } catch (e) { return []; }
+      const art = (r.artworkUrl100 || r.artworkUrl60 || '').replace(/\/\d+x\d+bb\./, '/1000x1000bb.');
+      if (entity === 'album') {
+        const cid = r.collectionId || 0;
+        const albName = r.collectionName || 'Untitled Album';
+        const dedup = cid ? `cid:${cid}` : `${(r.artistName || '').toLowerCase()}|${albName.toLowerCase()}`;
+        if (seen.has(dedup)) continue;
+        seen.add(dedup);
+        out.push(makeTrack({
+          isAlbumResult: true,
+          title: albName,
+          artist: r.artistName || 'Unknown',
+          album: albName,
+          collectionId: cid,
+          country,
+          isOfficial: true,
+          artwork: art,
+          releaseYear: year, releaseDate: date,
+          genre: r.primaryGenreName || '',
+          trackCount: r.trackCount || 0,
+        }));
+      } else {
+        out.push(makeTrack({
+          title: r.trackName || 'Untitled',
+          artist: r.artistName || 'Unknown',
+          album: r.collectionName || '',
+          collectionId: r.collectionId || 0,
+          country,
+          isOfficial: true,
+          artwork: art,
+          previewUrl: r.previewUrl || '',
+          releaseYear: year, releaseDate: date,
+          genre: r.primaryGenreName || '',
+          trackCount: r.trackCount || 0,
+          durationHint: r.trackTimeMillis ? Math.round(r.trackTimeMillis / 1000) : 0,
+        }));
+      }
+    }
+    return out;
+  } catch (e) {
+    clearTimeout(timer);
+    if (outerSignal) outerSignal.removeEventListener('abort', onOuterAbort);
+    return [];
+  }
+}
+
+/* Infer likely Apple storefront from freeform global dig query */
+function inferCountryForQuery(q = '') {
+  const s = String(q || '');
+  if (/[\u4e00-\u9fff]|hong\s*kong|cantopop|hk\b/i.test(s)) return /hong\s*kong|cantopop|hk\b/i.test(s) ? 'HK' : 'TW';
+  if (/[\u3040-\u30ff]|japan|j-pop|city\s*pop|shibuya|tokyo/i.test(s)) return 'JP';
+  if (/[\uac00-\ud7af]|korea|k-pop|k-indie|seoul/i.test(s)) return 'KR';
+  if (/[\u0400-\u04ff]|russia|soviet|post-punk|moscow|kino/i.test(s)) return 'RU';
+  if (/brazil|bossa|mpb|samba|tropicalia/i.test(s)) return 'BR';
+  if (/france|french|paris|chanson/i.test(s)) return 'FR';
+  if (/german|krautrock|berlin|deutsch/i.test(s)) return 'DE';
+  if (/ital(y|ian|o)|milano|roma/i.test(s)) return 'IT';
+  if (/spain|spanish|flamenco|madrid/i.test(s)) return 'ES';
+  if (/uk\b|british|london|britpop|manchester/i.test(s)) return 'GB';
+  return 'US';
+}
+
+async function digLiveScene(query, preferredCountry = '') {
+  const q = String(query || '').trim();
+  if (!q) return [];
+  const country = (preferredCountry || inferCountryForQuery(q)).toUpperCase();
+  let albums = await searchItunesCatalog(q, { entity: 'album', country, limit: 10 });
+  if (albums.length < 4 && country !== 'US') {
+    const usAlbums = await searchItunesCatalog(q, { entity: 'album', country: 'US', limit: 10 });
+    const seen = new Set(albums.map(a => a.collectionId || a.uid));
+    usAlbums.forEach(a => { if (!seen.has(a.collectionId || a.uid)) albums.push(a); });
+  }
+  return albums.slice(0, 10);
 }
 
 async function upgradeMeta(track, silent = false) {
   if (!track) return;
   const needArt = isYtFallbackArt(track.artwork), needFacts = !track.releaseYear || !track.previewUrl || !track.collectionId;
   if (!needArt && !needFacts) return;
-  const info = await fetchItunesMeta(track.title, track.artist);
+  const info = await fetchItunesMeta(track.title, track.artist, '', track.album || '', track.country || 'US');
   if (!info) return;
   if (needArt && info.artwork) track.artwork = info.artwork;
   if (info.album && !track.album) track.album = info.album;
@@ -753,9 +962,9 @@ async function fetchNoembed(videoId) {
 
 
 export {
-  fetchItunesMeta, searchItunesCatalog, fetchAlbumTracklist,
-  parseCoverArtArchiveSet, fetchReleaseCaa, fetchMusicBrainzVinyl,
-  enqueueRealVinylLookup, wikiSummary, fetchDeezerArtistJsonp,
+  fetchItunesMeta, searchItunesCatalog, fetchAlbumTracklist, resolveAlbumRecord, digLiveScene,
+  parseCoverArtArchiveSet, fetchReleaseCaa, fetchMusicBrainzVinyl, mbCacheKeyFor,
+  enqueueRealVinylLookup, refreshTrackArchive, wikiSummary, fetchDeezerArtistJsonp,
   fetchArtistPortrait, detectFocalPoint, fetchStreamUrl,
   searchStudio, parseYtId, fetchNoembed, upgradeMeta,
 };
